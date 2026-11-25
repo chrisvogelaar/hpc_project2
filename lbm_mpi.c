@@ -3,8 +3,22 @@
  *                Simplest MPI version: 1D decomposition in horizontal slabs.
  *
  * Build:  mpicc -O3 -march=native -o lbm_mpi lbm_mpi.c -lm
- * Run:    mpirun -np 4 ./lbm_mpi [nx] [ny] [steps] [Re]
- *         default: 400 100 20000 100
+ * Run:    mpirun -np <P> ./lbm_mpi [nx] [ny] [steps] [Re]
+ *         e.g. mpirun -np 4 ./lbm_mpi 400 100 20000 100
+ *
+ * Input (command line, all optional, positional, in this order):
+ *   nx     grid width  in cells                     (int,    default 400)
+ *   ny     grid height in cells, must be >= P       (int,    default 100)
+ *   steps  number of time steps                     (int,    default 20000)
+ *   Re     Reynolds number, Re = u_in * D / nu      (double, default 100)
+ *   P      number of MPI processes, set by mpirun -np / srun --ntasks
+ *
+ * Fixed in the code (edit to change):
+ *   u_in = 0.05                    inlet velocity (lattice units, keep <~0.1)
+ *   cylinder: centre (nx/5, ny/2), radius ny/10  (so D = ny/5)
+ *   derived:  nu = u_in*D/Re,  tau = 3*nu + 0.5  (tau must stay > 0.5)
+ *
+ * Requires: an MPI library (e.g. OpenMPI) and a C compiler; no input files.
  *
  * Layout (AoS): f[(y*nx + x)*9 + i], local rows 0..ny_loc+1
  *   row 0          = bottom ghost row  (filled by rank below)
@@ -12,7 +26,8 @@
  *   row ny_loc+1   = top ghost row     (filled by rank above)
  * One row (all x, all 9 populations) is contiguous -> sent as one message.
  *
- * Output: velocity.dat (|u| per cell, ny lines of nx values) written by rank 0.
+ * Output: stdout   parameters, runtime, MLUPS, total mass (rank 0)
+ *         velocity.dat  |u| per cell, ny lines of nx values (rank 0)
  */
 #include <mpi.h>
 #include <math.h>
