@@ -12,4 +12,4 @@ module load cuda
 
 nvidia-smi --query-gpu=name --format=csv
 nvcc -O3 -arch=sm_80 -o lbm_cuda_1gpu lbm_cuda_1gpu.cu
-./lbm_cuda 400 100 20000 100 128
+./lbm_cuda_1gpu 400 100 20000 100 128
