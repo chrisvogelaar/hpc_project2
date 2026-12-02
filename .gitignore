@@ -11,6 +11,7 @@ lbm_cuda_1gpu
 *.dat
 *.png
 slurm-*.out
+test*.sh
 
 # Python
 __pycache__/

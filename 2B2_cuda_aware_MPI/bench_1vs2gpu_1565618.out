@@ -1,0 +1,75 @@
+NVIDIA A100 80GB PCIe
+NVIDIA A100 80GB PCIe
+=== nx=4000 ny=1000 steps=20000 gpus=1 rep=1 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=4000 ny=1000 steps=20000 P=1 block=128  Re=100.0 tau=0.8000
+rank 0: rows 0-999 on NVIDIA A100 80GB PCIe (device 0)
+time 8.584 s   9319.5 MLUPS (9319.5 per GPU)   total mass 3982478.049619
+=== nx=4000 ny=1000 steps=20000 gpus=1 rep=2 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=4000 ny=1000 steps=20000 P=1 block=128  Re=100.0 tau=0.8000
+rank 0: rows 0-999 on NVIDIA A100 80GB PCIe (device 0)
+time 8.598 s   9304.4 MLUPS (9304.4 per GPU)   total mass 3982478.049619
+=== nx=4000 ny=1000 steps=20000 gpus=1 rep=3 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=4000 ny=1000 steps=20000 P=1 block=128  Re=100.0 tau=0.8000
+rank 0: rows 0-999 on NVIDIA A100 80GB PCIe (device 0)
+time 8.613 s   9288.8 MLUPS (9288.8 per GPU)   total mass 3982478.049619
+=== nx=4000 ny=1000 steps=20000 gpus=2 rep=1 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=4000 ny=1000 steps=20000 P=2 block=128  Re=100.0 tau=0.8000
+rank 0: rows 0-499 on NVIDIA A100 80GB PCIe (device 0)
+rank 1: rows 500-999 on NVIDIA A100 80GB PCIe (device 0)
+time 5.534 s   14454.9 MLUPS (7227.4 per GPU)   total mass 3982478.049619
+=== nx=4000 ny=1000 steps=20000 gpus=2 rep=2 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=4000 ny=1000 steps=20000 P=2 block=128  Re=100.0 tau=0.8000
+rank 0: rows 0-499 on NVIDIA A100 80GB PCIe (device 0)
+rank 1: rows 500-999 on NVIDIA A100 80GB PCIe (device 0)
+time 5.548 s   14419.3 MLUPS (7209.7 per GPU)   total mass 3982478.049619
+=== nx=4000 ny=1000 steps=20000 gpus=2 rep=3 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=4000 ny=1000 steps=20000 P=2 block=128  Re=100.0 tau=0.8000
+rank 0: rows 0-499 on NVIDIA A100 80GB PCIe (device 0)
+rank 1: rows 500-999 on NVIDIA A100 80GB PCIe (device 0)
+time 5.550 s   14413.3 MLUPS (7206.6 per GPU)   total mass 3982478.049619
+=== nx=8000 ny=2000 steps=10000 gpus=1 rep=1 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=8000 ny=2000 steps=10000 P=1 block=128  Re=100.0 tau=1.1000
+rank 0: rows 0-1999 on NVIDIA A100 80GB PCIe (device 0)
+time 16.219 s   9865.2 MLUPS (9865.2 per GPU)   total mass 15882014.222768
+=== nx=8000 ny=2000 steps=10000 gpus=1 rep=2 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=8000 ny=2000 steps=10000 P=1 block=128  Re=100.0 tau=1.1000
+rank 0: rows 0-1999 on NVIDIA A100 80GB PCIe (device 0)
+time 16.237 s   9854.2 MLUPS (9854.2 per GPU)   total mass 15882014.222768
+=== nx=8000 ny=2000 steps=10000 gpus=1 rep=3 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=8000 ny=2000 steps=10000 P=1 block=128  Re=100.0 tau=1.1000
+rank 0: rows 0-1999 on NVIDIA A100 80GB PCIe (device 0)
+time 16.239 s   9853.0 MLUPS (9853.0 per GPU)   total mass 15882014.222768
+=== nx=8000 ny=2000 steps=10000 gpus=2 rep=1 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=8000 ny=2000 steps=10000 P=2 block=128  Re=100.0 tau=1.1000
+rank 0: rows 0-999 on NVIDIA A100 80GB PCIe (device 0)
+rank 1: rows 1000-1999 on NVIDIA A100 80GB PCIe (device 0)
+time 8.849 s   18080.6 MLUPS (9040.3 per GPU)   total mass 15882014.222767
+=== nx=8000 ny=2000 steps=10000 gpus=2 rep=2 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=8000 ny=2000 steps=10000 P=2 block=128  Re=100.0 tau=1.1000
+rank 0: rows 0-999 on NVIDIA A100 80GB PCIe (device 0)
+rank 1: rows 1000-1999 on NVIDIA A100 80GB PCIe (device 0)
+time 8.851 s   18078.1 MLUPS (9039.0 per GPU)   total mass 15882014.222767
+=== nx=8000 ny=2000 steps=10000 gpus=2 rep=3 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=8000 ny=2000 steps=10000 P=2 block=128  Re=100.0 tau=1.1000
+rank 0: rows 0-999 on NVIDIA A100 80GB PCIe (device 0)
+rank 1: rows 1000-1999 on NVIDIA A100 80GB PCIe (device 0)
+time 8.847 s   18084.7 MLUPS (9042.3 per GPU)   total mass 15882014.222767
+
+===== summary (mean over 3 runs) =====
+grid        GPUs   time [s]      MLUPS  speed-up  efficiency
+8000x2000      1     16.232     9857.5      1.00        100%
+8000x2000      2      8.849    18081.1      1.83         92%
+4000x1000      1      8.598     9304.2      1.00        100%
+4000x1000      2      5.544    14429.2      1.55         78%

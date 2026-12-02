@@ -1,0 +1,50 @@
+NVIDIA A100 80GB PCIe
+=== nx=4000 ny=1000 steps=20000 gpus=1 rep=1 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=4000 ny=1000 steps=20000 P=1 block=128  Re=100.0 tau=0.8000
+rank 0: rows 0-999 on NVIDIA A100 80GB PCIe MIG 1g.10gb (device 0)
+time 59.946 s   1334.5 MLUPS (1334.5 per GPU)   total mass 3982478.049619
+=== nx=4000 ny=1000 steps=20000 gpus=1 rep=2 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=4000 ny=1000 steps=20000 P=1 block=128  Re=100.0 tau=0.8000
+rank 0: rows 0-999 on NVIDIA A100 80GB PCIe MIG 1g.10gb (device 0)
+time 59.947 s   1334.5 MLUPS (1334.5 per GPU)   total mass 3982478.049619
+=== nx=4000 ny=1000 steps=20000 gpus=1 rep=3 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=4000 ny=1000 steps=20000 P=1 block=128  Re=100.0 tau=0.8000
+rank 0: rows 0-999 on NVIDIA A100 80GB PCIe MIG 1g.10gb (device 0)
+time 59.942 s   1334.6 MLUPS (1334.6 per GPU)   total mass 3982478.049619
+=== nx=4000 ny=1000 steps=20000 gpus=2 rep=1 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=4000 ny=1000 steps=20000 P=2 block=128  Re=100.0 tau=0.8000
+rank 0: rows 0-499 on NVIDIA A100 80GB PCIe MIG 1g.10gb (device 0)
+rank 1: rows 500-999 on NVIDIA A100 80GB PCIe MIG 1g.10gb (device 0)
+time 31.287 s   2557.0 MLUPS (1278.5 per GPU)   total mass 3982478.049619
+=== nx=4000 ny=1000 steps=20000 gpus=2 rep=2 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=4000 ny=1000 steps=20000 P=2 block=128  Re=100.0 tau=0.8000
+rank 0: rows 0-499 on NVIDIA A100 80GB PCIe MIG 1g.10gb (device 0)
+rank 1: rows 500-999 on NVIDIA A100 80GB PCIe MIG 1g.10gb (device 0)
+time 31.283 s   2557.3 MLUPS (1278.7 per GPU)   total mass 3982478.049619
+=== nx=4000 ny=1000 steps=20000 gpus=2 rep=3 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=4000 ny=1000 steps=20000 P=2 block=128  Re=100.0 tau=0.8000
+rank 0: rows 0-499 on NVIDIA A100 80GB PCIe MIG 1g.10gb (device 0)
+rank 1: rows 500-999 on NVIDIA A100 80GB PCIe MIG 1g.10gb (device 0)
+time 31.290 s   2556.7 MLUPS (1278.4 per GPU)   total mass 3982478.049619
+=== nx=8000 ny=2000 steps=10000 gpus=1 rep=1 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=8000 ny=2000 steps=10000 P=1 block=128  Re=100.0 tau=1.1000
+rank 0: rows 0-1999 on NVIDIA A100 80GB PCIe MIG 1g.10gb (device 0)
+time 118.310 s   1352.4 MLUPS (1352.4 per GPU)   total mass 15882014.222768
+=== nx=8000 ny=2000 steps=10000 gpus=1 rep=2 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=8000 ny=2000 steps=10000 P=1 block=128  Re=100.0 tau=1.1000
+rank 0: rows 0-1999 on NVIDIA A100 80GB PCIe MIG 1g.10gb (device 0)
+time 118.328 s   1352.2 MLUPS (1352.2 per GPU)   total mass 15882014.222768
+=== nx=8000 ny=2000 steps=10000 gpus=1 rep=3 ===
+halo: CUDA-aware MPI (GPU pointers)
+nx=8000 ny=2000 steps=10000 P=1 block=128  Re=100.0 tau=1.1000
+rank 0: rows 0-1999 on NVIDIA A100 80GB PCIe MIG 1g.10gb (device 0)
+time 118.325 s   1352.2 MLUPS (1352.2 per GPU)   total mass 15882014.222768
+=== nx=8000 ny=2000 steps=10000 gpus=2 rep=1 ===
