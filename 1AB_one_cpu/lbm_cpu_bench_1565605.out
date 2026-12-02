@@ -9,3 +9,16 @@ Run: ranks=1 repeat=5/5
 Warmup: ranks=2
 Run: ranks=2 repeat=1/5
 Run: ranks=2 repeat=2/5
+Run: ranks=2 repeat=3/5
+Run: ranks=2 repeat=4/5
+Run: ranks=2 repeat=5/5
+Warmup: ranks=4
+Run: ranks=4 repeat=1/5
+Run: ranks=4 repeat=2/5
+Run: ranks=4 repeat=3/5
+Run: ranks=4 repeat=4/5
+Run: ranks=4 repeat=5/5
+Warmup: ranks=6
+Run: ranks=6 repeat=1/5
+Run: ranks=6 repeat=2/5
+Run: ranks=6 repeat=3/5

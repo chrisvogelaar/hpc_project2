@@ -16,4 +16,5 @@ test*.sh
 # Python
 __pycache__/
 myenv/
+.venv/
 EOF
