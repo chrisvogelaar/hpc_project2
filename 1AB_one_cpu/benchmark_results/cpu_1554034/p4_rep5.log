@@ -1,0 +1,2 @@
+srun: Job step aborted: Waiting up to 122 seconds for job step to finish.
+[2026-12-01T13:15:53.003] error: *** STEP 1554034.27 ON cmp204 CANCELLED AT 2026-12-01T13:15:53 DUE TO TIME LIMIT ***

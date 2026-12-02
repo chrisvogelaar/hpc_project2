@@ -1,0 +1,3 @@
+GPU: NVIDIA A100 80GB PCIe MIG 1g.10gb
+nx=1600 ny=400 steps=5000 block=256  Re=100.0 tau=0.6200
+time 4.144 s   772.2 MLUPS   ~111 GB/s effective   total mass 636850.674196

@@ -1,0 +1,31 @@
+CPU strong-scaling benchmark: 1600x400, 5000 steps, 10 repetitions
+Results: /home/dabouwer/hpc_project2/1AB_one_cpu/benchmark_results/cpu_1554034
+Warmup: ranks=1
+Run: ranks=1 repeat=1/10
+Run: ranks=1 repeat=2/10
+Run: ranks=1 repeat=3/10
+Run: ranks=1 repeat=4/10
+Run: ranks=1 repeat=5/10
+Run: ranks=1 repeat=6/10
+Run: ranks=1 repeat=7/10
+Run: ranks=1 repeat=8/10
+Run: ranks=1 repeat=9/10
+Run: ranks=1 repeat=10/10
+Warmup: ranks=2
+Run: ranks=2 repeat=1/10
+Run: ranks=2 repeat=2/10
+Run: ranks=2 repeat=3/10
+Run: ranks=2 repeat=4/10
+Run: ranks=2 repeat=5/10
+Run: ranks=2 repeat=6/10
+Run: ranks=2 repeat=7/10
+Run: ranks=2 repeat=8/10
+Run: ranks=2 repeat=9/10
+Run: ranks=2 repeat=10/10
+Warmup: ranks=4
+Run: ranks=4 repeat=1/10
+Run: ranks=4 repeat=2/10
+Run: ranks=4 repeat=3/10
+Run: ranks=4 repeat=4/10
+Run: ranks=4 repeat=5/10
+[2026-12-01T13:15:53.003] error: *** JOB 1554034 ON cmp204 CANCELLED AT 2026-12-01T13:15:53 DUE TO TIME LIMIT ***
