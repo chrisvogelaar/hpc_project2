@@ -9,7 +9,7 @@ lbm_cuda_1gpu
 
 # simulation / job output
 *.dat
-*.png
+*.log
 slurm-*.out
 test*.sh
 
