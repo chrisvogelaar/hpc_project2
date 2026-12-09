@@ -1,33 +1,39 @@
-\documentclass[11pt,a4paper]{article}
+\documentclass[10pt,a4paper]{article}
 
-% WI4049TU final project report template.
-% The main report is limited to 15 pages; references and the source-code appendix
-% are excluded from that limit. Keep the submitted implementation reproducible.
+% WI4049TU final project report.
+% Main body <= 15 pages (references and source-code appendix excluded).
 \usepackage[english]{babel}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
-\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage[a4paper,margin=2.0cm]{geometry}
 \usepackage{amsmath,amssymb}
 \usepackage{graphicx}
 \usepackage{booktabs}
 \usepackage{siunitx}
 \usepackage{xcolor}
 \usepackage{listings}
+\usepackage{enumitem}
 \usepackage[numbers,square,sort&compress]{natbib}
 \usepackage[colorlinks=true,allcolors=blue]{hyperref}
 \usepackage{microtype}
 \usepackage{algorithm}
 \usepackage{algpseudocode}
-\newcommand{\mpi}[1]{\texttt{#1}}   % short way to typeset MPI calls
-\usepackage{xcolor}
-\usepackage{amsmath}   % for \text, if you don't have it already
+
+\setlist{itemsep=2pt, topsep=3pt, parsep=0pt, leftmargin=*}
+\setlength{\textfloatsep}{8pt plus 2pt minus 2pt}
+\setlength{\floatsep}{6pt plus 2pt minus 2pt}
+\setlength{\intextsep}{8pt plus 2pt minus 2pt}
+\renewcommand{\topfraction}{0.88}
+\renewcommand{\bottomfraction}{0.85}
+\renewcommand{\textfraction}{0.10}
+\renewcommand{\floatpagefraction}{0.75}
+
+\newcommand{\mpi}[1]{\texttt{#1}}
 \definecolor{mpihl}{RGB}{255,236,140}
 \newcommand{\HL}[1]{\setlength{\fboxsep}{1pt}\colorbox{mpihl}{\strut #1}}
 \definecolor{darkhl}{RGB}{150,25,25}
 \newcommand{\HLD}[1]{\setlength{\fboxsep}{1pt}\colorbox{darkhl}{\color{white}\strut #1}}
-
 \definecolor{draftgray}{gray}{0.38}
-\newcommand{\draftprompt}[1]{\par\smallskip\noindent{\color{draftgray}\emph{Draft prompt: #1}}\par\smallskip}
 \definecolor{gpuhl}{RGB}{255,190,190}
 \newcommand{\HLR}[1]{\setlength{\fboxsep}{1pt}\colorbox{gpuhl}{\strut #1}}
 \definecolor{ovlhl}{RGB}{190,235,190}
@@ -44,7 +50,7 @@
   tabsize=2
 }
 
-\title{High-Performance Lattice Boltzmann Simulation of Two-Dimensional Flow\\[0.4em]
+\title{High-Performance Lattice Boltzmann Simulation of Two-Dimensional Flow\\[0.3em]
 \large WI4049TU Final Project}
 \author{Duke Bouwer \and Chris Vogelaar}
 \date{\today}
@@ -53,756 +59,184 @@
 \maketitle
 
 \begin{abstract}
-This project investigates the parallelisation and performance of a double-precision (FP64) two-dimensional D2Q9 lattice Boltzmann method (LBM) solver for incompressible channel flow past a circular cylinder at $\mathrm{Re}=100$ on the TU Delft DelftBlue supercomputer. Starting from a fused pull-streaming, double-buffered BGK implementation in C with MPI (where $P=1$ serves as the sequential baseline), we develop a single-GPU CUDA solver with a Structure-of-Arrays (SoA) memory layout, a multi-GPU MPI+CUDA solver with selective three-population halo exchange (supporting both host-staged and CUDA-aware MPI), and a compile-time-templated SoA/AoS variant. Across all tested CPU rank counts, CUDA block sizes, and multi-GPU configurations, total fluid mass matches to six decimal places (relative difference $\leq 6.3\times 10^{-14}$ on $8000\times 2000$), confirming consistent boundary and halo handling. Strong-scaling benchmarks on a 48-core DelftBlue \texttt{compute-p1} node (2$\times$ Intel Xeon Gold 6248R) on a $1600\times 400$ grid achieve a $33.0\times$ speedup ($68.7\%$ parallel efficiency), reaching $966.0\;\mathrm{MLUPS}$ ($139.1\;\mathrm{GB/s}$ effective algorithmic bandwidth, $52.7\%$ of the node's $264\;\mathrm{GB/s}$ Roofline memory ceiling). On GPU hardware, a single full NVIDIA A100 80GB PCIe reaches $9{,}857.5\;\mathrm{MLUPS}$ on $8000\times 2000$ ($1{,}419.5\;\mathrm{GB/s}$, $73.4\%$ of the $1{,}935\;\mathrm{GB/s}$ HBM2e ceiling), outperforming a single CPU core by $\sim 336\times$ and an entire 48-core CPU node by $\sim 10.2\times$; scaling to two full A100 GPUs with CUDA-aware MPI reaches $18{,}081.1\;\mathrm{MLUPS}$ ($1.83\times$ speedup, $91.7\%$ efficiency). On fractional A100 MIG \texttt{1g.10gb} slices, single-slice throughput reaches $1{,}352.3\;\mathrm{MLUPS}$ ($80.5\%$ of the slice HBM2e ceiling) and two-slice scaling achieves $98.8\%$ efficiency because longer step times amortise halo latency. Roofline analysis confirms that the FP64 D2Q9 BGK kernel ($I_{\mathrm{FP64}} \approx 0.99\;\mathrm{FLOP/byte}$) is strongly memory-bandwidth bound on both architectures, and that observed scaling and efficiency trends are well explained by memory-bandwidth saturation, warp occupancy, and the slab communication-to-computation ratio.
+We design, verify, and benchmark a progression of double-precision (FP64) two-dimensional D2Q9 lattice Boltzmann method (LBM) solvers for channel flow past a circular cylinder ($\mathrm{Re}=100$) on the TU Delft DelftBlue supercomputer. Starting from a fused pull-streaming, double-buffered BGK solver in C+MPI ($P=1$ as sequential reference), we implement a single-GPU CUDA solver using a coalesced Structure-of-Arrays (SoA) layout, a multi-GPU MPI+CUDA solver with selective three-population halo exchange (host-staged and CUDA-aware MPI), and a compile-time-templated SoA/AoS variant. Across all tested CPU rank counts, CUDA block sizes, and multi-GPU runs, total fluid mass agrees to six decimal places (relative difference $\le 6.3\times 10^{-14}$ on $8000\times 2000$). Strong scaling on a 48-core \texttt{compute-p1} node ($1600\times 400$) reaches $966.0\;\mathrm{MLUPS}$ ($33.0\times$ speedup, $68.7\%$ efficiency, $52.7\%$ of the $264\;\mathrm{GB/s}$ node Roofline ceiling). On GPU hardware ($8000\times 2000$), one full NVIDIA A100 80GB PCIe sustains $9{,}858\;\mathrm{MLUPS}$ ($1{,}420\;\mathrm{GB/s}$, $73.4\%$ of the $1{,}935\;\mathrm{GB/s}$ HBM2e ceiling)---$\sim 336\times$ faster than one CPU core and $\sim 10.2\times$ faster than a 48-core node---and two A100s with CUDA-aware MPI reach $18{,}081\;\mathrm{MLUPS}$ ($1.83\times$, $91.7\%$ efficiency). On fractional A100 MIG \texttt{1g.10gb} slices, single-slice throughput reaches $1{,}352\;\mathrm{MLUPS}$ ($80.5\%$ of slice peak) and two-slice scaling achieves $98.8\%$ efficiency. Roofline and communication analysis confirm that the FP64 kernel ($I_{\mathrm{FP64}} \approx 0.99\;\mathrm{FLOP/byte}$) is strongly memory-bandwidth bound, and that performance and scaling are governed by memory-controller saturation, warp occupancy, and the slab communication-to-computation ratio.
 \end{abstract}
 
 \section{Introduction and motivation}
-The project is motivated by the D2Q9 lattice Boltzmann study of two-dimensional channel and wake flows by Dapena-Garc{\'i}a and P{\'e}rez-Mu{\~n}uzuri \citep{DapenaGarcia2026}. The lattice Boltzmann method (LBM) models fluid motion by evolving particle distribution functions associated with a finite set of discrete velocities on a regular grid. At each time step, a local collision operation relaxes the distributions towards equilibrium, followed by a streaming operation that propagates them between neighbouring lattice sites. Macroscopic quantities such as density and velocity are recovered directly from zeroth and first velocity moments. Because each cell update depends only on its immediate stencil neighbourhood, LBM exposes abundant fine-grained data parallelism while moving large volumes of distribution data every time step. This combination makes LBM an instructive benchmark for analysing memory-bandwidth ceilings, parallel scaling, and distributed halo communication on DelftBlue.
+Motivated by the D2Q9 lattice Boltzmann study of two-dimensional channel and wake flows by Dapena-Garc{\'i}a and P{\'e}rez-Mu{\~n}uzuri \citep{DapenaGarcia2026}, this project studies the parallelisation and memory performance of LBM on DelftBlue. LBM models fluid flow by evolving particle distribution functions along discrete lattice velocities: each time step performs a local collision toward equilibrium followed by nearest-neighbour streaming, recovering density and velocity from velocity moments. Because updates are strictly local on a regular grid yet transfer large volumes of distribution data every step, LBM is a classic memory-bandwidth-intensive benchmark for comparing multi-core CPU and GPU architectures.
 
-The flow problem implemented in this project is two-dimensional laminar-to-unsteady channel flow past a fixed circular cylinder placed at $(N_x/5, N_y/2)$ with diameter $D = N_y/5$ and Reynolds number $\mathrm{Re} = 100$. As fluid passes the cylinder between no-slip channel walls, flow separation generates a recirculating wake downstream of the obstacle. Updating large domains of up to $8000\times 2000 = 1.6\times 10^7$ cells over $10^4$--$2\times 10^4$ time steps requires trillions of floating-point operations and hundreds of terabytes of memory traffic, motivating parallel execution on multi-core CPUs and GPUs.
-
-\paragraph{Project objective.} The objective is to design, implement, verify, and benchmark a progression of double-precision D2Q9 LBM solvers---from a sequential/multi-core CPU C+MPI reference to single-GPU CUDA and multi-GPU MPI+CUDA implementations---on DelftBlue, and to interpret the measured runtime, throughput, and scaling behaviour using Roofline and communication-complexity models.
-
-\paragraph{Research questions.}
-
+We simulate two-dimensional channel flow past a fixed circular cylinder centred at $(N_x/5, N_y/2)$ with diameter $D = N_y/5$ at $\mathrm{Re}=100$. Advancing domains up to $8000\times 2000 = 1.6\times 10^7$ cells over $10^4$--$2\times 10^4$ steps requires trillions of floating-point operations and hundreds of terabytes of memory traffic. Our objective is to implement sequential/multi-core CPU and single-/multi-GPU CUDA solvers sharing identical physics and FP64 precision, verify numerical consistency, and explain observed runtime, throughput, and scaling through Roofline and communication models. Specifically, we address five research questions:
 \begin{enumerate}
-    \item To what extent do the parallel CPU and GPU implementations reproduce the numerical results of the sequential reference solver?
-
-    \item How do runtime and lattice update throughput depend on the problem size and the number of computational resources?
-
-    \item What strong- and weak-scaling behaviour can be achieved using multi-core CPUs and multiple GPUs?
-
-    \item To what extent can the observed performance be explained by theoretical computational, memory-bandwidth, and communication bounds?
-
-    \item How do memory layout, kernel fusion, domain decomposition, and communication--computation overlap affect the performance of the solver?
+    \item To what extent do the parallel CPU and GPU implementations reproduce the sequential reference solver?
+    \item How do runtime and lattice update throughput depend on problem size and computational resources?
+    \item What strong- and weak-scaling behaviour is achieved on multi-core CPUs and multiple GPUs?
+    \item To what extent do computational, memory-bandwidth (Roofline), and communication bounds explain the measurements?
+    \item How do memory layout, kernel fusion, domain decomposition, and communication--computation overlap affect performance?
 \end{enumerate}
 
-\subsection{Project objectives and scope}
-
-We adopt the force-free, isothermal D2Q9 lattice Boltzmann formulation with a constant-relaxation-time BGK collision operator in double precision (FP64) across all implementations. While the reference study \citep{DapenaGarcia2026} considers an array of cylinders with a Smagorinsky eddy-viscosity turbulence closure at high Reynolds numbers, we fix the baseline physical configuration to a single circular cylinder at $\mathrm{Re}=100$ with constant $\tau$ so that every CPU and GPU solver executes identical physics, boundary conditions, and floating-point precision for fair, apples-to-apples performance comparison.
-
-The implemented deliverables in our repository are:
+\subsection{Scope, deliverables, and exclusions}
+While \citet{DapenaGarcia2026} simulate an obstacle array with a Smagorinsky eddy-viscosity closure, we fix a single circular cylinder with constant-relaxation-time BGK in FP64 so every implementation executes identical arithmetic and boundary rules. Our repository delivers four core implementations:
 \begin{itemize}
-    \item \textbf{Part 1A/1B (CPU baseline and multi-core MPI):} a C+MPI solver (\texttt{1AB\_one\_cpu/lbm\_mpi.c}) using 1D horizontal slab decomposition and an Array-of-Structures (AoS) layout; executing with $P=1$ rank provides the sequential CPU reference baseline, while $P>1$ provides multi-core parallelisation on a DelftBlue compute node without requiring a separate OpenMP layer.
-    \item \textbf{Part 2A (single-GPU CUDA):} a single-GPU CUDA solver (\texttt{2A\_one\_GPU/lbm\_cuda\_1gpu.cu}) using a coalesced Structure-of-Arrays (SoA) layout, fused pull-streaming and collision, and configurable thread-block size.
-    \item \textbf{Part 2B / 2B2 (multi-GPU MPI+CUDA on one node):} a hybrid distributed-GPU solver (\texttt{2B\_multiple\_gpus/lbm\_mpi\_cuda.cu} and \texttt{2B2\_cuda\_aware\_MPI/lbm\_mpi\_cuda.cu}) assigning one MPI rank per GPU with selective three-population halo exchange and a compile-time switch (\texttt{-DCUDA\_AWARE}) between host-staged pinned transfers and CUDA-aware MPI (GPUDirect).
-    \item \textbf{Part 2B3 (modular AoS/SoA GPU solver):} a compile-time-templated extension (\texttt{2B3\_aos\_soa/lbm\_mpi\_cuda\_modular}) allowing runtime selection between \texttt{soa} and \texttt{aos} layouts with zero branching overhead.
+    \item \textbf{Part 1A/1B (\texttt{1AB\_one\_cpu/lbm\_mpi.c}):} C+MPI 1D slab solver (AoS layout); $P=1$ serves as the sequential CPU baseline and $P>1$ scales across CPU cores without OpenMP thread overhead.
+    \item \textbf{Part 2A (\texttt{2A\_one\_GPU/lbm\_cuda\_1gpu.cu}):} Single-GPU CUDA solver with coalesced SoA layout, fused pull-streaming/collision, and tunable thread-block size.
+    \item \textbf{Part 2B / 2B2 (\texttt{2B\_multiple\_gpus}, \texttt{2B2\_cuda\_aware\_MPI/lbm\_mpi\_cuda.cu}):} Single-node multi-GPU MPI+CUDA solver (1 rank/GPU) with selective 3-population halos and a compile-time switch (\texttt{-DCUDA\_AWARE}) between host-staged pinned transfers and GPUDirect.
+    \item \textbf{Part 2B3 (\texttt{2B3\_aos\_soa/lbm\_mpi\_cuda\_modular}):} Compile-time-templated SoA/AoS multi-GPU variant.
 \end{itemize}
-
-\paragraph{Explicit scope and exclusions.} In the multi-GPU solvers, MPI is used exclusively for inter-GPU halo exchange and final field gathering; no lattice updates are split concurrently between CPU cores and GPUs. Several planned extensions are analysed theoretically or designed in pseudocode, but remain outside the completed benchmark suite: multi-node multi-GPU execution, weak-scaling sweeps, the Smagorinsky eddy-viscosity closure, 2D block decomposition, hardware-counter profiling, and an active code implementation of the dual-stream communication--computation overlap scheme (Algorithm~\ref{alg:lbm-overlap}). These are clearly distinguished from the benchmarked implementations throughout the report.
+In multi-GPU runs, CPU MPI ranks orchestrate communication only; lattice computation is never split concurrently across CPUs and GPUs. Multi-node GPU execution, experimental weak scaling, the Smagorinsky closure, 2D block decomposition, hardware-counter profiling, and an active code implementation of dual-stream overlap (Algorithm~\ref{alg:lbm-overlap}) are analysed theoretically or designed as extensions outside the completed benchmark suite.
 
 \subsection{Team contributions}
-Both team members collaborated on the project specification, algorithm design, verification strategy, performance interpretation, and report preparation. Individual primary responsibilities were divided as follows:
+Both authors collaborated on specification, verification planning, performance interpretation, and report writing. Primary technical ownership was split as follows:
 \begin{itemize}
-    \item \textbf{Chris Vogelaar:} implemented the C+MPI CPU solver (\texttt{1AB\_one\_cpu/lbm\_mpi.c}), the single-GPU CUDA solver (\texttt{2A\_one\_GPU/lbm\_cuda\_1gpu.cu}), the multi-GPU MPI+CUDA solvers (\texttt{2B\_multiple\_gpus} and \texttt{2B2\_cuda\_aware\_MPI}), and the templated AoS/SoA variant (\texttt{2B3\_aos\_soa}); conducted the multi-GPU benchmarks on full A100 and MIG \texttt{1g.10gb} partitions; created the velocity visualisation script (\texttt{plot\_velocity.py}), algorithm pseudocode, and overlap timeline diagram.
-    \item \textbf{Duke Bouwer:} developed the automated SLURM benchmarking harnesses and result-parsing pipelines for CPU strong scaling and single-GPU block-size tuning; executed the CPU ($P=1$--$48$) and single-GPU block-size sweeps on DelftBlue; formulated the theoretical complexity, communication, and Roofline models; generated the performance and Roofline figures; and coordinated Overleaf report assembly and editing.
+    \item \textbf{Chris Vogelaar:} Implemented \texttt{lbm\_mpi.c}, \texttt{lbm\_cuda\_1gpu.cu}, \texttt{lbm\_mpi\_cuda.cu} (host-staged and CUDA-aware), \texttt{lbm\_mpi\_cuda\_modular}, and \texttt{plot\_velocity.py}; executed the multi-GPU benchmarks on full A100 and MIG \texttt{1g.10gb} partitions; authored the pseudocode algorithms and overlap timeline diagram.
+    \item \textbf{Duke Bouwer:} Built the automated SLURM benchmarking and parsing pipelines; executed the CPU strong-scaling ($P=1$--$48$) and single-GPU block-size sweeps on DelftBlue; formulated the complexity, communication, and Roofline analyses; generated all benchmark and Roofline figures; and assembled and edited the Overleaf report.
 \end{itemize}
 
 \clearpage
 \section{Model and sequential algorithm}
 \subsection{Lattice Boltzmann model}
-The implementation follows the force-free D2Q9 lattice Boltzmann formulation described by Dapena-Garc{\'i}a and P{\'e}rez-Mu{\~n}uzuri \citep{DapenaGarcia2026}. The lattice has nine discrete velocities: one rest population, four axial directions, and four diagonals. We use the index convention in Table~\ref{tab:d2q9}; the opposite-direction map is needed to implement bounce-back consistently.
+We implement the force-free, isothermal D2Q9 LBM in lattice units ($\Delta x = \Delta t = 1$, speed of sound $c_s^2 = 1/3$). Table~\ref{tab:d2q9} lists the nine discrete velocities $\mathbf{c}_i$, weights $w_i$, and opposite indices $\bar{i}$ shared across all CPU and GPU codes.
 
 \begin{table}[htbp]
   \centering
-  \caption{D2Q9 velocity vectors, weights, and opposite directions in lattice units (matching all CPU and GPU implementations).}
+  \caption{D2Q9 velocity vectors, weights, and opposite directions in lattice units (shared by all implementations).}
   \label{tab:d2q9}
-  \begin{tabular}{cccc}
+  \footnotesize
+  \begin{tabular}{cccc|cccc}
     \toprule
-    $i$ & $\mathbf{c}_i=(c_{ix},c_{iy})$ & $w_i$ & opposite $\bar{i}$ \\
+    $i$ & $\mathbf{c}_i=(c_{ix},c_{iy})$ & $w_i$ & $\bar{i}$ & $i$ & $\mathbf{c}_i=(c_{ix},c_{iy})$ & $w_i$ & $\bar{i}$ \\
     \midrule
-    0 & $(0,0)$   & $4/9$  & 0 \\
-    1 & $(1,0)$   & $1/9$  & 3 \\
-    2 & $(0,1)$   & $1/9$  & 4 \\
-    3 & $(-1,0)$  & $1/9$  & 1 \\
-    4 & $(0,-1)$  & $1/9$  & 2 \\
-    5 & $(1,1)$   & $1/36$ & 7 \\
-    6 & $(-1,1)$  & $1/36$ & 8 \\
-    7 & $(-1,-1)$ & $1/36$ & 5 \\
-    8 & $(1,-1)$  & $1/36$ & 6 \\
+    0 & $(0,0)$   & $4/9$  & 0 & 5 & $(1,1)$   & $1/36$ & 7 \\
+    1 & $(1,0)$   & $1/9$  & 3 & 6 & $(-1,1)$  & $1/36$ & 8 \\
+    2 & $(0,1)$   & $1/9$  & 4 & 7 & $(-1,-1)$ & $1/36$ & 5 \\
+    3 & $(-1,0)$  & $1/9$  & 1 & 8 & $(1,-1)$  & $1/36$ & 6 \\
+    4 & $(0,-1)$  & $1/9$  & 2 &   &           &        &   \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-At each lattice node $\mathbf{x}$ and time $t$, $f_i(\mathbf{x},t)$ is the population (particle distribution) moving in direction $i$. In lattice units, $\Delta x=\Delta t=1$ and the lattice speed of sound satisfies $c_s^2=1/3$. The density and momentum are the zeroth and first moments of these populations:
+At each lattice site $\mathbf{x}$ and time $t$, macroscopic density and momentum are recovered from the populations $f_i(\mathbf{x},t)$, and the second-order Maxwellian equilibrium distribution is evaluated as
 \begin{align}
-  \rho(\mathbf{x},t) &= \sum_{i=0}^{8} f_i(\mathbf{x},t), \\
-  \rho\mathbf{u}(\mathbf{x},t) &= \sum_{i=0}^{8}\mathbf{c}_i f_i(\mathbf{x},t).
+  \rho(\mathbf{x},t) &= \sum_{i=0}^{8} f_i(\mathbf{x},t), \qquad
+  \rho\mathbf{u}(\mathbf{x},t) = \sum_{i=0}^{8}\mathbf{c}_i f_i(\mathbf{x},t), \\
+  f_i^{\mathrm{eq}}(\rho,\mathbf{u}) &= w_i\rho\left[1 + 3(\mathbf{c}_i\cdot\mathbf{u}) + \tfrac{9}{2}(\mathbf{c}_i\cdot\mathbf{u})^2 - \tfrac{3}{2}\|\mathbf{u}\|^2\right].
 \end{align}
-The equilibrium populations use the second-order isothermal Maxwellian approximation,
+Each time step relaxes populations locally via single-relaxation-time BGK collision and streams them to neighbouring nodes:
 \begin{equation}
-  f_i^{\mathrm{eq}} = w_i\rho\left[1+\frac{\mathbf{c}_i\cdot\mathbf{u}}{c_s^2}
-  +\frac{(\mathbf{c}_i\cdot\mathbf{u})^2}{2c_s^4}
-  -\frac{\mathbf{u}\cdot\mathbf{u}}{2c_s^2}\right].
+  f_i^*(\mathbf{x},t) = f_i(\mathbf{x},t) - \frac{1}{\tau}\left[f_i(\mathbf{x},t) - f_i^{\mathrm{eq}}(\mathbf{x},t)\right], \qquad
+  f_i(\mathbf{x}+\mathbf{c}_i, t+1) = f_i^*(\mathbf{x},t),
 \end{equation}
-
-Collision is local: each node relaxes its nine populations toward equilibrium using the single-relaxation-time BGK rule,
-\begin{equation}
-  f_i^*(\mathbf{x},t)=f_i(\mathbf{x},t)-\frac{1}{\tau_{\mathrm{eff}}}
-  \left[f_i(\mathbf{x},t)-f_i^{\mathrm{eq}}(\mathbf{x},t)\right].
-\end{equation}
-For the turbulent-flow closure in the reference study \citep{DapenaGarcia2026}, $\tau_{\mathrm{eff}}$ includes a Smagorinsky eddy viscosity $\tau_{\mathrm{eff}}=3(\nu+\nu_T)+1/2$, where $\nu$ is the molecular kinematic viscosity and $\nu_T=C_s^2\sqrt{2\sum_{i,j}S_{ij}S_{ij}}$ ($C_s=0.1$). In this project we set $\nu_T=0$ to obtain the constant-relaxation-time BGK baseline ($\tau_{\mathrm{eff}}=\tau=3\nu+1/2$, with $\nu=c_s^2(\tau-1/2)$ in lattice units).
-
-After collision, streaming shifts each post-collision population along its velocity link,
-\begin{equation}
-  f_i(\mathbf{x}+\mathbf{c}_i,t+1)=f_i^*(\mathbf{x},t).
-\end{equation}
-Thus collision reads and updates data at one node, while streaming transfers data to a neighbouring node. At solid top/bottom channel walls and the circular cylinder surface, bounce-back reverses incoming populations from solid sources into direction $\bar{i}$, enforcing a no-slip boundary. At the channel inlet ($x=0$), all nine populations are set to the equilibrium distribution $f_i^{\mathrm{eq}}(\rho=1,\mathbf{u}=(u_{\mathrm{in}},0))$; at the outlet ($x=N_x-1$), a zero-gradient (Neumann) outflow condition copies post-collision populations from column $x=N_x-2$ to $x=N_x-1$. Every CPU and GPU implementation uses the exact same velocity ordering (Table~\ref{tab:d2q9}), relaxation parameters, double-precision arithmetic, and boundary rules for direct comparability.
+where $\tau = 3\nu + 1/2$ relates relaxation time to molecular kinematic viscosity $\nu = c_s^2(\tau - 1/2)$. (In \citet{DapenaGarcia2026}, a Smagorinsky eddy viscosity $\nu_T = C_s^2\sqrt{2\sum_{i,j}S_{ij}S_{ij}}$ adds to $\nu$; setting $\nu_T=0$ recovers our constant-$\tau$ baseline.) No-slip channel walls ($y<0$, $y\ge N_y$) and the cylinder surface use bounce-back into direction $\bar{i}$; the inlet ($x=0$) prescribes $f_i = f_i^{\mathrm{eq}}(1, (u_{\mathrm{in}}, 0))$, and the outlet ($x=N_x-1$) applies zero-gradient (Neumann) outflow $f_i(N_x-1, y) = f_i(N_x-2, y)$.
 
 \subsection{Sequential reference implementation}
-The sequential reference baseline is provided by running the C+MPI solver (\texttt{1AB\_one\_cpu/lbm\_mpi.c}, Algorithm~\ref{alg:lbm-mpi}) with $P=1$ MPI process, in which case both vertical neighbours evaluate to \texttt{MPI\_PROC\_NULL} and no inter-process communication occurs.
+Running \texttt{1AB\_one\_cpu/lbm\_mpi.c} (Algorithm~\ref{alg:lbm-mpi}) with $P=1$ rank provides our sequential reference baseline (both vertical neighbours are \texttt{MPI\_PROC\_NULL}, so no communication occurs). The solver allocates two FP64 population buffers $A$ and $B$ of size $9 N_x (N_y + 2)$ in Array-of-Structures (AoS) order \texttt{((size\_t)y * nx + x) * 9 + i}, where rows $y=0$ and $y=N_y+1$ act as solid wall ghost rows, plus a byte array \texttt{solid} marking cells outside $y\in[0, N_y-1]$ or inside $(x - c_x)^2 + (y_g - c_y)^2 \le R^2$ ($c_x=N_x/5$, $c_y=N_y/2$, $R=N_y/10$). Both buffers initialise to $f_i^{\mathrm{eq}}(1, u_{\mathrm{in}}, 0)$ in fluid cells and $f_i^{\mathrm{eq}}(1, 0, 0)$ in solid cells, with $\nu = u_{\mathrm{in}}(2R)/\mathrm{Re}$ and $\tau = 3\nu + 0.5$.
 
-\paragraph{Data structures and initialisation.} The domain has $N_x \times N_y$ fluid/solid sites, augmented by two ghost rows ($y=0$ and $y=N_y+1$) that represent the bottom and top channel walls for $P=1$. Two double-precision (FP64) population arrays $A$ and $B$ of size $9 N_x (N_y + 2)$ are allocated in an Array-of-Structures (AoS) layout, indexing population $i$ at local cell $(x,y)$ via \texttt{((size\_t)y * nx + x) * 9 + i}. A byte array \texttt{solid} of size $N_x(N_y+2)$ marks each cell as solid (\texttt{1}) if its global coordinate $y_g \notin [0, N_y-1]$ (channel walls) or $(x - c_x)^2 + (y_g - c_y)^2 \le R^2$, with cylinder centre $(c_x, c_y) = (N_x/5, N_y/2)$ and radius $R = N_y/10$ ($D = N_y/5$). Both $A$ and $B$ are initialised to $f_i^{\mathrm{eq}}(1, (u_{\mathrm{in}}, 0))$ in fluid cells ($u_{\mathrm{in}} = 0.05$) and $f_i^{\mathrm{eq}}(1, (0,0))$ in solid cells. Given $\mathrm{Re}$, the kinematic viscosity and relaxation time are computed as $\nu = u_{\mathrm{in}} D / \mathrm{Re}$ and $\tau = 3\nu + 0.5$.
-
-\paragraph{Order of operations per time step.} Each iteration executes a fused \emph{pull-streaming and BGK collision} sweep over all owned rows $y \in [1, N_y]$ and columns $x \in [0, N_x-1]$:
+Each iteration performs a fused \emph{pull-streaming and BGK collision} pass over owned rows $l_y \in [1, N_y]$ and columns $x \in [0, N_x-1]$:
 \begin{enumerate}
-    \item Skip solid cells (\texttt{if (solid[CELL(x,ly)]) continue}).
-    \item \textbf{Pull and bounce-back:} For each direction $i=0,\dots,8$, locate the source cell $(x_s, y_s) = ((x - c_{ix} + N_x) \bmod N_x,\; y - c_{iy})$. If $(x_s, y_s)$ is solid (including the top/bottom wall ghost rows), pull the opposite population $A[\mathbf{x}, \bar{i}]$ (bounce-back); otherwise pull $A[(x_s, y_s), i]$. Accumulate $\rho$, $\rho u_x$, and $\rho u_y$ in local scalars and normalise $u_x, u_y$ by $\rho$.
-    \item \textbf{BGK collision:} Compute $f_i^{\mathrm{eq}}(\rho, u_x, u_y)$ and write $B[\mathbf{x}, i] = f_i - (f_i - f_i^{\mathrm{eq}})/\tau$ for all $i=0,\dots,8$.
-    \item \textbf{Inlet and outlet boundaries:} After the interior sweep, overwrite fluid cells at $x=0$ with $f_i^{\mathrm{eq}}(1, u_{\mathrm{in}}, 0)$ and enforce zero-gradient outflow by copying $B[(N_x-2, y), i] \to B[(N_x-1, y), i]$.
-    \item \textbf{Double-buffer swap:} Exchange the pointers $A \leftrightarrow B$ in $O(1)$ time with zero data copies.
+    \item Skip solid cells. For each direction $i=0,\dots,8$, locate source $(x_s, y_s) = ((x - c_{ix} + N_x) \bmod N_x,\, l_y - c_{iy})$; pull $A[\mathbf{x}, \bar{i}]$ if $(x_s, y_s)$ is solid (bounce-back), else pull $A[(x_s, y_s), i]$, accumulating $\rho$, $\rho u_x$, and $\rho u_y$.
+    \item Normalise $u_x, u_y$ by $\rho$, evaluate $f_i^{\mathrm{eq}}$, and store $B[\mathbf{x}, i] = f_i - (f_i - f_i^{\mathrm{eq}})/\tau$.
+    \item Apply the equilibrium inlet at $x=0$ and zero-gradient copy $B[(N_x-2, l_y), i] \to B[(N_x-1, l_y), i]$ at $x=N_x-1$.
+    \item Swap buffer pointers $A \leftrightarrow B$ in $O(1)$ time.
 \end{enumerate}
-After $N_t$ timed steps, the solver computes the macroscopic speed $|\mathbf{u}(\mathbf{x})|$ and total fluid mass $\sum_{\mathbf{x} \in \Omega_f} \rho(\mathbf{x})$ from the final buffer $A$, prints runtime and throughput in million lattice updates per second ($\mathrm{MLUPS} = N_x N_y N_t / (10^6 t)$), and writes $|\mathbf{u}|$ to \texttt{velocity.dat}.
+After $N_t$ timed steps, the code computes $|\mathbf{u}|$ and total fluid mass $\sum_{\mathbf{x}\in\Omega_f}\rho(\mathbf{x})$, reports runtime and $\mathrm{MLUPS} = N_x N_y N_t / (10^6 t)$, and writes $|\mathbf{u}|$ to \texttt{velocity.dat}.
 
 \subsection{Correctness checks}
+Numerical correctness is verified independently of runtime through three criteria. First, the force-free BGK collision operator strictly conserves local mass and momentum ($\sum_i f_i^* = \sum_i f_i$ and $\sum_i \mathbf{c}_i f_i^* = \sum_i \mathbf{c}_i f_i$); for an open channel, global fluid mass may drift slightly during initial transients due to inlet/outlet flux imbalance, but must remain finite and identical across parallel decompositions. Second, velocity and density fields must stay bounded, obey no-slip ($|\mathbf{u}|=0$) on walls and the cylinder, and develop a physically plausible downstream wake.
 
-The correctness of the sequential solver should be
-established independently of its computational
-performance.
-
-The following properties provide verification
-criteria for the numerical implementation.
-
-\paragraph{Conservation during collision.}
-
-For the force-free BGK collision operator, local
-mass and momentum are conserved:
-\begin{align}
-    \sum_{i=0}^{8} f_i^*
-        &= \sum_{i=0}^{8} f_i, \\
-    \sum_{i=0}^{8} \mathbf{c}_i f_i^*
-        &= \sum_{i=0}^{8} \mathbf{c}_i f_i.
-\end{align}
-
-These identities follow from the corresponding
-moments of the equilibrium distributions and
-provide a direct verification of the collision
-implementation.
-
-For the complete domain, mass conservation must
-account for fluxes through the inlet and outlet.
-The total mass is not necessarily constant in
-a channel with open boundary conditions.
-
-\paragraph{Physical consistency.}
-
-The density and velocity fields should remain
-finite throughout the simulation. The treatment
-of solid walls and obstacles should be consistent
-with the prescribed no-slip boundary conditions.
-
-The numerical solution should exhibit physically
-plausible wake formation downstream of the
-obstacles for the selected flow parameters.
-
-Visual agreement with the reference study provides
-a qualitative consistency check, but does not
-constitute quantitative verification of the
-numerical solution.
-
-\paragraph{Dimensionless parameters.}
-
-The flow regime is characterised by the Reynolds
-number
+Third, dimensionless parameters must stay within the weakly compressible, stable BGK regime:
 \begin{equation}
-    \mathrm{Re}
-    =
-    \frac{U_{\mathrm{ref}}L_{\mathrm{ref}}}{\nu},
+  \mathrm{Re} = \frac{u_{\mathrm{in}} D}{\nu}, \qquad
+  \mathrm{Ma} = \frac{u_{\mathrm{in}}}{c_s} = \sqrt{3}\,u_{\mathrm{in}}.
 \end{equation}
-where $U_{\mathrm{ref}}$ and $L_{\mathrm{ref}}$
-denote the characteristic velocity and length.
-
-For the obstacle flow considered here, the
-inlet velocity and obstacle diameter provide
-natural characteristic scales, subject to the
-definitions used in the implementation.
-
-The Mach number is defined as
-\begin{equation}
-    \mathrm{Ma}
-    =
-    \frac{U_{\mathrm{ref}}}{c_s},
-    \qquad
-    c_s=\frac{1}{\sqrt{3}}.
-\end{equation}
-
-The isothermal LBM formulation approximates
-weakly compressible flow. A sufficiently low
-Mach number is therefore desirable when
-modelling approximately incompressible flow.
-
-In all production runs, the inlet velocity is fixed at $u_{\mathrm{in}} = 0.05$, yielding a characteristic Mach number of $\mathrm{Ma} = u_{\mathrm{in}} / c_s = 0.05\sqrt{3} \approx 0.0866 \ll 1$, well within the weakly compressible regime. With $\mathrm{Re} = 100$ and cylinder diameter $D = N_y / 5$, the kinematic viscosity $\nu = u_{\mathrm{in}} D / \mathrm{Re}$ and relaxation time $\tau = 3\nu + 0.5$ scale with grid resolution: $\tau = 0.56$ ($800\times 200$, $D=40$), $\tau = 0.62$ ($1600\times 400$, $D=80$), $\tau = 0.80$ ($4000\times 1000$, $D=200$), and $\tau = 1.10$ ($8000\times 2000$, $D=400$), staying safely above the BGK stability limit $\tau > 0.5$. The correctness checks performed across our experiments---finite velocity/density fields, qualitative cylinder-wake inspection, and exact cross-implementation total-mass comparisons---are reported in Section~\ref{sec:correctness}.
+All benchmarks fix $u_{\mathrm{in}} = 0.05$ ($\mathrm{Ma} \approx 0.0866 \ll 1$) and $\mathrm{Re} = 100$ with $D = N_y/5$, yielding $\tau = 0.56$ ($800\times 200$), $\tau = 0.62$ ($1600\times 400$), $\tau = 0.80$ ($4000\times 1000$), and $\tau = 1.10$ ($8000\times 2000$)---all safely above the stability threshold $\tau > 0.5$. Measured correctness results are reported in Section~\ref{sec:correctness}.
 
 \clearpage
 \section{Parallel implementation}
 \subsection{Parallelisation strategy}
-We parallelise the D2Q9 solver separately across multi-core CPUs and across single and multiple GPUs in order to compare their performance and scaling on DelftBlue. We do not split lattice computation concurrently across CPUs and GPUs, because the memory bandwidth of an NVIDIA A100 GPU exceeds that of a full 48-core CPU node by an order of magnitude; in the multi-GPU solver, CPU MPI ranks serve solely to orchestrate halo exchange and final data collection. The implementation progresses through four stages:
+We parallelise LBM separately on multi-core CPUs (pure MPI) and on single/multiple NVIDIA GPUs (CUDA and MPI+CUDA) to compare both platforms on DelftBlue. Because an A100 GPU provides an order of magnitude more memory bandwidth than a full 48-core CPU node, lattice updates are never split concurrently across CPUs and GPUs; in multi-GPU runs, CPU MPI ranks manage halo transfers and final gathering only. Our implementations follow four core performance principles:
 \begin{itemize}
-    \item \textbf{Part 1A/1B (CPU baseline and multi-core MPI):} 1D horizontal slab decomposition along $y$ using pure MPI (\texttt{lbm\_mpi.c}), running from $P=1$ (sequential baseline) up to $P=48$ ranks on one compute node.
-    \item \textbf{Part 2A (single-GPU CUDA):} one CUDA thread per lattice site on a single GPU (\texttt{lbm\_cuda\_1gpu.cu}).
-    \item \textbf{Part 2B / 2B2 (multi-GPU MPI+CUDA):} one MPI rank per GPU across multiple GPUs on a node (\texttt{lbm\_mpi\_cuda.cu}), comparing host-staged pinned transfers and CUDA-aware MPI (\texttt{-DCUDA\_AWARE}).
-    \item \textbf{Part 2B3 (modular SoA/AoS GPU solver):} compile-time-templated memory layout selection (\texttt{lbm\_mpi\_cuda\_modular}) to isolate the impact of coalesced memory access.
+    \item \textbf{Fused pull-streaming and collision:} Reading nine incoming populations from $A$ into registers, colliding, and writing nine updated values to the thread's \emph{own} cell in $B$ halves population memory traffic from $4Qb$ to $2Qb$ bytes/update and keeps all nine GPU global stores coalesced.
+    \item \textbf{Double buffering:} Maintaining arrays $A$ and $B$ avoids read-after-write hazards and swaps buffers via a host pointer exchange. At our largest grid ($8000\times 2000$, FP64), $A$ and $B$ occupy $2.30\;\mathrm{GB}$, easily fitting in both an $80\;\mathrm{GB}$ A100 and a $10\;\mathrm{GB}$ MIG slice.
+    \item \textbf{Structure-of-Arrays (SoA) layout on GPU:} Storing $f[i][y][x]$ aligns adjacent $x$-neighbours contiguously per direction $i$, enabling coalesced 32-thread warp transactions instead of AoS's 72-byte ($9\times 8\;\mathrm{B}$) stride.
+    \item \textbf{Selective packed halo exchange:} Only three D2Q9 populations cross a horizontal slab interface upward ($f_{2,5,6}$) and three downward ($f_{4,7,8}$). Packing only these three populations cuts inter-GPU message volume $3\times$ ($3 N_x$ doubles/direction) and aggregates data into one message per neighbour to amortise latency.
 \end{itemize}
-
-Across our GPU implementations, we incorporate four core performance-oriented design choices:
-\begin{itemize}
-    \item \textbf{Fused pull-streaming and collision:} Each thread pulls nine incoming populations from neighbour sites in array $A$ into thread-local registers, computes moments and BGK collision, and writes nine updated populations to its \emph{own} cell in array $B$. Compared to separate collide and stream passes, fusion halves memory traffic from $4Qb$ to $2Qb$ bytes per cell update. Furthermore, pull-streaming ensures that all nine writes are perfectly coalesced in SoA layout, whereas push-streaming scatters writes to neighbouring addresses.
-    \item \textbf{Double buffering:} Maintaining two full population buffers $A$ and $B$ eliminates read-after-write hazards during pull-streaming and requires only an $O(1)$ pointer swap at the end of each time step. Even for our largest grid ($8000\times 2000$), double-buffered FP64 populations occupy $2.30\;\mathrm{GB}$, easily fitting inside an A100 80GB GPU or a $10\;\mathrm{GB}$ MIG slice.
-    \item \textbf{Structure-of-Arrays (SoA) memory layout:} Storing $f[i][y][x]$ so that adjacent $x$-coordinates are contiguous for each direction $i$ allows the 32 threads of a CUDA warp to coalesce global memory loads and stores into minimal cache-line transactions, avoiding the 72-byte stride ($9\times 8\;\mathrm{B}$) incurred by AoS.
-    \item \textbf{Selective, packed halo communication:} Across a horizontal subdomain boundary, only three of the nine D2Q9 populations propagate upward ($f_2, f_5, f_6$) and three downward ($f_4, f_7, f_8$). Packing only these three populations into contiguous buffers reduces inter-GPU halo payload by $3\times$ ($3 N_x$ doubles per direction) and sends one aggregated message per neighbour to amortise latency.
-\end{itemize}
-
-In addition, we design a dual-stream communication--computation overlap scheme (Algorithm~\ref{alg:lbm-overlap} and Figure~\ref{fig:overlap-timeline}) and analyse 2D block decomposition theoretically in Section~\ref{sec:theory} as further optimisations for higher GPU counts.
 
 \subsection{Implementation details}
+\paragraph{Multi-core CPU MPI (\texttt{1AB\_one\_cpu/lbm\_mpi.c}).}
+Global height $N_y$ is decomposed into $P$ horizontal slabs of $n_{y,\mathrm{loc}} = \lfloor N_y/P\rfloor + [r < N_y \bmod P]$ rows padded by bottom ($l_y=0$) and top ($l_y=n_{y,\mathrm{loc}}+1$) ghost rows (Algorithm~\ref{alg:lbm-mpi}). Boundary ranks use \texttt{MPI\_PROC\_NULL} and mark exterior ghost rows solid. Because AoS stores an entire row ($9 N_x$ doubles) contiguously, \texttt{halo\_exchange} invokes two blocking \texttt{MPI\_Sendrecv} calls directly on $A$ without packing. Timing uses \texttt{MPI\_Barrier}, \texttt{MPI\_Wtime}, and \texttt{MPI\_Reduce(MPI\_MAX)}; rank~0 gathers $|\mathbf{u}|$ via \texttt{MPI\_Gatherv}.
 
-\paragraph{CPU MPI solver (\texttt{1AB\_one\_cpu/lbm\_mpi.c}).}
-The global height $N_y$ is partitioned into $P$ horizontal slabs of $n_{y,\mathrm{loc}} = \lfloor N_y/P \rfloor + [r < N_y \bmod P]$ owned rows, padded by a bottom ghost row ($l_y=0$) and a top ghost row ($l_y = n_{y,\mathrm{loc}}+1$). Neighbour ranks are $r\pm 1$, or \texttt{MPI\_PROC\_NULL} at the bottom ($r=0$) and top ($r=P-1$) channel walls, where ghost rows are marked solid so walls are handled identically to the obstacle via bounce-back. Because the AoS layout \texttt{f[(ly*nx + x)*9 + i]} makes an entire row of $9 N_x$ doubles contiguous in memory, \texttt{halo\_exchange} performs two blocking \texttt{MPI\_Sendrecv} calls directly on the source array $A$ without explicit packing or unpacking. Runtime is measured around the time loop using \texttt{MPI\_Barrier} and \texttt{MPI\_Wtime}, taking the maximum across ranks via \texttt{MPI\_Reduce(MPI\_MAX)}. After timing, each rank computes $|\mathbf{u}|$ and local mass on its own rows, reduces total mass with \texttt{MPI\_SUM}, and gathers $|\mathbf{u}|$ to rank~0 via \texttt{MPI\_Gatherv}.
+\paragraph{Single-GPU CUDA (\texttt{2A\_one\_GPU/lbm\_cuda\_1gpu.cu}).}
+Populations $A, B$ reside in device global memory in SoA order \texttt{f[(i*ny + y)*nx + x]}, while D2Q9 tables live in \texttt{\_\_constant\_\_} memory (Algorithm~\ref{alg:lbm-cuda}). One thread maps to each cell using 1D blocks \texttt{dim3 blk(block, 1)} (default 128, swept 32--512) and grid \texttt{((nx + block - 1)/block, ny)}. \texttt{init\_kernel} initialises on-device. Each step launches \texttt{lbm\_step} (using \texttt{\_\_restrict\_\_} pointers and \texttt{\#pragma unroll} to keep \texttt{double f[9]} in registers, handling bounce-back, inlet $x=0$, and BGK collision) followed by a 1D \texttt{outlet\_kernel} (128 threads/block over $N_y$) copying column $N_x-2 \to N_x-1$ in $B$ without cross-block race conditions. Timing uses \texttt{cudaEventElapsedTime}; \texttt{macro\_kernel} computes $\rho$ and $|\mathbf{u}|$ once at completion before a single D2H \texttt{cudaMemcpy}.
 
-\paragraph{Single-GPU CUDA solver (\texttt{2A\_one\_GPU/lbm\_cuda\_1gpu.cu}).}
-The single-GPU solver (Algorithm~\ref{alg:lbm-cuda}) stores $A$ and $B$ in SoA order \texttt{f[(i*ny + y)*nx + x]} in device global memory and places the D2Q9 velocity vectors, opposite indices, and weights in read-only \texttt{\_\_constant\_\_} memory. Thread mapping assigns one thread per lattice site with 1D blocks \texttt{dim3 blk(block, 1)} (default $\texttt{block}=128$, swept across $32$--$512$) and a 2D grid \texttt{dim3 grid((nx + block - 1)/block, ny)}. Initialisation runs entirely on the GPU via \texttt{init\_kernel}. Inside the time loop, each step launches:
-\begin{enumerate}
-    \item \texttt{lbm\_step}: uses \texttt{\_\_restrict\_\_} pointers and \texttt{\#pragma unroll} over $i=0,\dots,8$ to keep all nine pulled populations in registers, applies bounce-back at walls/cylinder, sets the equilibrium inlet directly for $x=0$, and executes BGK collision for $x>0$.
-    \item \texttt{outlet\_kernel}: a lightweight 1D kernel (128 threads/block over $N_y$ rows) that copies column $N_x-2$ into $N_x-1$ in $B$. Separating the outlet into a second kernel on the same default stream guarantees that \texttt{lbm\_step} has finished writing column $N_x-2$ across all thread blocks before column $N_x-1$ reads it.
-\end{enumerate}
-Pointers \texttt{d\_A} and \texttt{d\_B} are swapped on the host after each step. The time loop is timed on the GPU with CUDA events (\texttt{cudaEventElapsedTime}), and only the final macroscopic fields (\texttt{d\_rho}, \texttt{d\_umag}) from \texttt{macro\_kernel} are copied back to host memory once via \texttt{cudaMemcpy}.
-
-\paragraph{Multi-GPU MPI+CUDA solver (\texttt{2B\_multiple\_gpus}, \texttt{2B2\_cuda\_aware\_MPI}, \texttt{2B3\_aos\_soa}).}
-Each MPI rank binds to a distinct local GPU using \texttt{MPI\_Comm\_split\_type(..., MPI\_COMM\_TYPE\_SHARED)} and \texttt{cudaSetDevice(local\_rank \% ndev)}, which handles both full multi-GPU nodes and Slurm-isolated MIG allocations (\texttt{ndev=1}). Domain decomposition matches the CPU MPI slab layout, allocating $9 (n_{y,\mathrm{loc}}+2) N_x$ doubles in SoA layout per GPU plus four device halo buffers of $3 N_x$ doubles each (Algorithm~\ref{alg:lbm-mpi-cuda}). Every step executes:
-\begin{enumerate}
-    \item \texttt{pack\_kernel} (128 threads/block over $N_x$): gathers $f_{2,5,6}$ from top owned row $n_{y,\mathrm{loc}}$ into \texttt{d\_send\_up} and $f_{4,7,8}$ from bottom owned row $1$ into \texttt{d\_send\_dn}.
-    \item \textbf{Halo transfer:} Under \texttt{-DCUDA\_AWARE}, the host calls \texttt{cudaDeviceSynchronize()} to ensure packing has completed and passes the device pointers directly to two \texttt{MPI\_Sendrecv} calls (GPUDirect). Without \texttt{-DCUDA\_AWARE}, buffers are staged through page-locked host memory allocated with \texttt{cudaMallocHost} using explicit \texttt{cudaMemcpy} device-to-host and host-to-device transfers around \texttt{MPI\_Sendrecv}.
-    \item \texttt{unpack\_kernel}: writes received downward-neighbour populations into ghost row $0$ and upward-neighbour populations into ghost row $n_{y,\mathrm{loc}}+1$.
-    \item \texttt{lbm\_step} over owned rows $l_y = 1,\dots,n_{y,\mathrm{loc}}$ and \texttt{outlet\_kernel}, followed by pointer swap.
-\end{enumerate}
-Finally, \texttt{2B3\_aos\_soa/lbm\_mpi\_cuda\_modular} templates all kernels on \texttt{template <bool AOS>}, resolving the AoS vs.\ SoA indexing formula at compile time while allowing runtime selection via a CLI flag (\texttt{soa} or \texttt{aos}).
-
-\paragraph{Designed communication--computation overlap.}
-Algorithm~\ref{alg:lbm-overlap} and Figure~\ref{fig:overlap-timeline} document our planned non-blocking overlap architecture using two CUDA streams ($s_{\mathrm{comp}}, s_{\mathrm{halo}}$) and two CUDA events ($e_{\mathrm{step}}, e_{\mathrm{halo}}$) to launch interior rows $2,\dots,n_{y,\mathrm{loc}}-1$ concurrently with \texttt{MPI\_Irecv}/\texttt{MPI\_Isend}/\texttt{MPI\_Waitall}, deferring only edge rows $1$ and $n_{y,\mathrm{loc}}$ until ghost unpacking completes. This overlap scheme has not yet been integrated into the benchmarked \texttt{.cu} executables.
+\paragraph{Multi-GPU MPI+CUDA (\texttt{2B\_multiple\_gpus}, \texttt{2B2\_cuda\_aware\_MPI}, \texttt{2B3\_aos\_soa}).}
+Each rank binds to a local GPU via \texttt{MPI\_Comm\_split\_type(..., MPI\_COMM\_TYPE\_SHARED)} and \texttt{cudaSetDevice(local\_rank \% ndev)}, supporting both multi-GPU nodes and Slurm-isolated MIG slices (Algorithm~\ref{alg:lbm-mpi-cuda}). Each rank allocates SoA arrays of $9(n_{y,\mathrm{loc}}+2)N_x$ doubles plus four $3 N_x$-double halo buffers. Every step runs: (1)~\texttt{pack\_kernel} extracting $f_{2,5,6}$ (row $n_{y,\mathrm{loc}}$) and $f_{4,7,8}$ (row $1$); (2)~two \texttt{MPI\_Sendrecv} calls---either passing device pointers directly after \texttt{cudaDeviceSynchronize()} under \texttt{-DCUDA\_AWARE} (GPUDirect), or staging through pinned host memory (\texttt{cudaMallocHost}) via \texttt{cudaMemcpy}; (3)~\texttt{unpack\_kernel} writing into ghost rows $0$ and $n_{y,\mathrm{loc}}+1$; and (4)~\texttt{lbm\_step}, \texttt{outlet\_kernel}, and pointer swap. The modular variant \texttt{2B3\_aos\_soa/lbm\_mpi\_cuda\_modular} templates every kernel on \texttt{template <bool AOS>} for zero-overhead runtime layout selection (\texttt{soa}/\texttt{aos}). Finally, Algorithm~\ref{alg:lbm-overlap} and Figure~\ref{fig:overlap-timeline} design a dual-stream overlap scheme ($s_{\mathrm{comp}}, s_{\mathrm{halo}}$ with CUDA events and non-blocking \texttt{MPI\_Irecv}/\texttt{MPI\_Isend}) to hide halo latency behind interior rows $2,\dots,n_{y,\mathrm{loc}}-1$; this remains a planned code extension.
 
 \subsection{Verification of the parallel solver}
-
-The parallel implementations are verified against
-the sequential reference using identical initial
-conditions, physical parameters, boundary conditions
-and numbers of time steps.
-
-Let $\mathbf{u}_{\mathrm{ref}}$ denote the velocity
-field obtained from the sequential solver and
-$\mathbf{u}_{P}$ the corresponding field obtained
-from a parallel implementation.
-
-The relative discrete $L^2$ error is defined as
+Parallel solvers are verified against the $P=1$ CPU reference under identical initial conditions, $\mathrm{Re}$, boundary rules, and step counts. Formally, pointwise velocity agreement is quantified over fluid sites $\Omega_f$ by the relative discrete $L^2$ error and maximum absolute error:
 \begin{equation}
-    \epsilon_{2,u}
-    =
-    \frac{
-        \left(
-            \sum_{\mathbf{x}\in\Omega_f}
-            \left\|
-                \mathbf{u}_{P}(\mathbf{x})
-                -
-                \mathbf{u}_{\mathrm{ref}}(\mathbf{x})
-            \right\|_2^2
-        \right)^{1/2}
-    }{
-        \left(
-            \sum_{\mathbf{x}\in\Omega_f}
-            \left\|
-                \mathbf{u}_{\mathrm{ref}}(\mathbf{x})
-            \right\|_2^2
-        \right)^{1/2}
-    },
+  \epsilon_{2,u} = \frac{\left(\sum_{\mathbf{x}\in\Omega_f}\|\mathbf{u}_P(\mathbf{x})-\mathbf{u}_{\mathrm{ref}}(\mathbf{x})\|_2^2\right)^{1/2}}{\left(\sum_{\mathbf{x}\in\Omega_f}\|\mathbf{u}_{\mathrm{ref}}(\mathbf{x})\|_2^2\right)^{1/2}}, \qquad
+  \epsilon_{\infty,u} = \max_{\mathbf{x}\in\Omega_f}\|\mathbf{u}_P(\mathbf{x})-\mathbf{u}_{\mathrm{ref}}(\mathbf{x})\|_2,
 \end{equation}
-where $\Omega_f$ denotes the set of fluid lattice
-sites.
+with analogous norms for $\rho$. Bitwise identity is not expected across CPU and GPU because of differing floating-point reduction order and fused multiply-add (FMA) instructions; in unstable or turbulent regimes, tiny perturbations can also grow over long times.
 
-The maximum absolute velocity error is given by
-\begin{equation}
-    \epsilon_{\infty,u}
-    =
-    \max_{\mathbf{x}\in\Omega_f}
-    \left\|
-        \mathbf{u}_{P}(\mathbf{x})
-        -
-        \mathbf{u}_{\mathrm{ref}}(\mathbf{x})
-    \right\|_2.
-\end{equation}
-
-Analogous error measures can be defined for the
-density field.
-
-Comparisons should be conducted at multiple
-time steps, since differences caused by incorrect
-halo communication or boundary handling may
-accumulate during the simulation.
-
-Bitwise agreement between implementations is
-not necessarily expected because of differences
-in floating-point evaluation order, compiler
-optimisations and fused multiply-add instructions.
-
-Furthermore, the sensitivity of turbulent flow
-to small perturbations can cause initially small
-numerical differences to grow over time.
-Long-time comparisons may therefore require
-statistical or integral flow quantities in
-addition to pointwise error measures.
-
-In the current codebase, all solvers execute in FP64 (\texttt{double}) and export the scalar velocity magnitude $|\mathbf{u}|$ to \texttt{velocity.dat} along with the global fluid mass $\sum_{\mathbf{x}\in\Omega_f}\rho(\mathbf{x})$ to standard output. Cross-implementation verification in Section~\ref{sec:correctness} therefore compares global mass across all CPU rank counts, CUDA block sizes, and GPU counts on matched grids ($1600\times 400$, $4000\times 1000$, and $8000\times 2000$), complemented by qualitative flow-field inspection on $800\times 200$. Exporting the full velocity vector $(u_x, u_y)$ and density field to evaluate $\epsilon_{2,u}$ and $\epsilon_{\infty,u}$ directly against the $P=1$ CPU reference at multiple time steps is noted as a concrete verification refinement in Section~\ref{sec:conclusions}.
+All current solvers run in FP64 (\texttt{double}) and output scalar speed $|\mathbf{u}|$ to \texttt{velocity.dat} together with global fluid mass $\sum_{\mathbf{x}\in\Omega_f}\rho(\mathbf{x})$ to stdout. Section~\ref{sec:correctness} therefore verifies global mass agreement across all CPU rank counts, CUDA block sizes, and multi-GPU runs alongside qualitative wake inspection, while exporting full $(u_x, u_y, \rho)$ fields for direct $\epsilon_{2,u}, \epsilon_{\infty,u}$ evaluation is noted as future work.
 
 \clearpage
 \section{Theoretical performance analysis}
 \label{sec:theory}
-
-The performance of the lattice Boltzmann solver is analysed
-in terms of computational work, memory traffic, communication
-overhead and the critical path of the parallel algorithm.
-The analysis provides theoretical performance estimates against
-which the experimental results can be compared.
-
-Unless stated otherwise, we consider a fused, double-buffered
-D2Q9 implementation. The operation count refers to the
-constant-relaxation-time BGK collision operator. Additional
-costs associated with turbulence modelling, boundary conditions
-and communication are considered separately.
+We model the fused, double-buffered, constant-$\tau$ D2Q9 BGK solver ($Q=9$, $N=N_x N_y$ sites, $N_t$ steps, $b=8\;\mathrm{bytes}$ for FP64) in terms of work, memory traffic, halo communication, Roofline ceilings, scaling, and critical path.
 
 \subsection{Computational and storage complexity}
+Each fluid update evaluates macroscopic moments, nine equilibrium distributions, BGK collision, and pull-streaming in $\Theta(Q)$ operations, giving total sequential work $W(N, N_t) = \Theta(N Q N_t) = \Theta(N N_t)$. Writing $d_i = \mathbf{c}_i\cdot\mathbf{u}$, $a = 1 - \tfrac{3}{2}\|\mathbf{u}\|^2$, and $f_i^{\mathrm{eq}} = w_i\rho(a + 3 d_i + \tfrac{9}{2}d_i^2)$ yields the source-level operation breakdown in Table~\ref{tab:operation-count} ($F = 142\;\mathrm{FLOPs/update}$, counting FMA as 2 FLOPs and excluding indexing/boundaries). Compiler hoisting of $\|\mathbf{u}\|^2$ and sparse $c_{ix}, c_{iy} \in \{-1,0,1\}$ may reduce compiled instructions slightly, but as shown below, the kernel remains deeply memory-bound even at $F=142$.
 
-Let $N_x$ and $N_y$ denote the dimensions of the computational
-domain, $Q=9$ the number of discrete velocity directions,
-and $N_t$ the number of time steps. The total number of
-lattice sites is
-\begin{equation}
-    N = N_xN_y.
-\end{equation}
-
-At each fluid site, the algorithm computes the macroscopic
-density and velocity, evaluates the equilibrium distributions,
-performs the collision operation and streams the populations.
-Each of these operations requires work proportional to $Q$.
-
-The total computational work of the sequential algorithm
-therefore scales as
-\begin{equation}
-    W(N_x,N_y,Q,N_t)
-    = \Theta(N_xN_yQN_t).
-\end{equation}
-
-Since $Q=9$ is fixed for the D2Q9 model, this reduces to
-\begin{equation}
-    W(N,N_t) = \Theta(NN_t).
-\end{equation}
-
-Consequently, doubling either the number of lattice sites
-or the number of time steps approximately doubles the
-computational work. Doubling both spatial dimensions
-increases the work by a factor of four, provided the number
-of time steps remains unchanged.
-
-\paragraph{Floating-point operation count.}
-
-An approximate floating-point operation count can be obtained
-by separating the evaluation of the macroscopic quantities,
-the equilibrium distributions and the collision operator.
-
-For a conventional implementation of the BGK collision rule,
-we define
-\begin{align}
-    d_i &= \mathbf{c}_i \cdot \mathbf{u}, \\
-    a &= 1-\frac{3}{2}\lVert\mathbf{u}\rVert^2.
-\end{align}
-
-The equilibrium distribution can then be expressed as
-\begin{equation}
-    f_i^{\mathrm{eq}}
-    = w_i\rho
-    \left(a+3d_i+\frac{9}{2}d_i^2\right).
-\end{equation}
-
-Table~\ref{tab:operation-count} presents an illustrative
-operation count for a straightforward evaluation of these
-expressions, assuming that the inverse relaxation time
-is precomputed.
-
-\begin{table}[htbp]
-    \centering
-    \caption{Estimated floating-point operations per
-    fluid lattice update for a constant-relaxation-time
-    D2Q9 BGK implementation.}
-    \label{tab:operation-count}
-    \begin{tabular}{lr}
-        \toprule
-        Operation & Estimated FLOPs \\
-        \midrule
-        Density calculation & 8 \\
-        Momentum calculation & 10 \\
-        Velocity normalisation & 2 \\
-        Squared velocity and common term & 5 \\
-        Equilibrium distributions & $9 \times 10$ \\
-        BGK collision & $9 \times 3$ \\
-        \midrule
-        Total & 142 \\
-        \bottomrule
-    \end{tabular}
-\end{table}
-
-This estimate counts each arithmetic operation, including
-division, as one floating-point operation and counts a
-fused multiply-add as two operations. It excludes
-boundary handling, indexing, memory operations and any
-Smagorinsky closure.
-
-The actual operation count may differ because the discrete
-velocity components belong to $\{-1,0,1\}$, allowing
-simplifications, and because compilers may eliminate
-redundant operations or introduce fused instructions.
-The estimate should therefore be interpreted as a
-source-level computational model rather than a measured
-instruction count.
-
-Inspection of \texttt{lbm\_mpi.c} and \texttt{lbm\_cuda\_1gpu.cu} confirms that both CPU and GPU kernels implement this constant-$\tau$ BGK update in FP64 without a Smagorinsky closure. Because \texttt{feq} evaluates \texttt{usq = ux*ux + uy*uy} inside the unrolled loop, an optimising compiler hoists \texttt{usq} and eliminates zero multiplications from $c_{ix}, c_{iy} \in \{-1,0,1\}$. Even if the compiled instruction count is somewhat lower than $142$ FLOPs/update, the resulting arithmetic intensity stays well below every hardware ridge point in Table~\ref{tab:hardware-bounds}, so the memory-bandwidth bound conclusion is unchanged.
-
-\paragraph{Storage complexity.}
-
-The double-buffered algorithm maintains two arrays of
-distribution functions, each containing $QN$ populations.
-Let $b$ denote the number of bytes required to store
-one population. The population storage requirement is
-\begin{equation}
-    M_{\mathrm{pop}} = 2QNb.
-\end{equation}
-
-The storage complexity is therefore
-\begin{equation}
-    M(N,Q) = \Theta(NQ) = \Theta(N).
-\end{equation}
-
-For single-precision and double-precision populations,
-the storage requirements are respectively
-\begin{align}
-    M_{\mathrm{FP32}} &= 72N \;\mathrm{bytes}, \\
-    M_{\mathrm{FP64}} &= 144N \;\mathrm{bytes}.
-\end{align}
-
-Additional storage is required for the solid-cell mask,
-macroscopic quantities, ghost cells and communication
-buffers.
-
-The memory requirement is independent of $N_t$,
-provided that intermediate solutions are not retained.
-
-\subsection{Memory traffic and communication}
-
-\paragraph{Memory traffic per lattice update.}
-
-The lattice Boltzmann method repeatedly accesses the
-distribution functions associated with each lattice site.
-For a fused pull-streaming and collision implementation,
-each fluid update requires reading $Q$ populations from
-the source array and writing $Q$ updated populations to
-the destination array.
-
-The ideal population traffic per lattice update is
-therefore
-\begin{equation}
-    B_{\mathrm{fused}} = 2Qb.
-\end{equation}
-
-For the D2Q9 model, this corresponds to
-\begin{equation}
-    B_{\mathrm{fused}} =
-    \begin{cases}
-        72 \;\mathrm{bytes/update}, & \text{FP32}, \\
-        144 \;\mathrm{bytes/update}, & \text{FP64}.
-    \end{cases}
-\end{equation}
-
-If collision and streaming are implemented as two separate
-operations, each involving a complete read and write of
-the population arrays, the ideal population traffic becomes
-\begin{equation}
-    B_{\mathrm{separate}} = 4Qb.
-\end{equation}
-
-Kernel fusion therefore reduces the nominal population
-traffic by a factor of two. This reduction is particularly
-important for memory-bandwidth-limited implementations.
-
-These estimates describe algorithmic data movement.
-Actual off-chip memory traffic may differ because of
-cache reuse, write allocation, memory transaction
-granularity, register spilling, boundary treatment and
-additional arrays.
-
-\paragraph{Memory layout.}
-
-Two common representations of the population arrays
-are the array of structures (AoS) and the structure
-of arrays (SoA):
-\begin{align}
-    \mathrm{AoS}:&\quad f[y][x][i], \\
-    \mathrm{SoA}:&\quad f[i][y][x].
-\end{align}
-
-In the AoS representation, the populations associated
-with a single lattice site are stored consecutively.
-This can be beneficial for CPU implementations that
-process one lattice site at a time.
-
-In the SoA representation, the populations associated
-with a particular velocity direction are stored
-consecutively across the spatial domain.
-
-For GPU implementations, adjacent CUDA threads typically
-process adjacent lattice sites. The SoA representation
-allows these threads to access neighbouring memory
-addresses when reading the same population direction.
-This facilitates coalesced memory accesses and can
-improve effective memory bandwidth.
-
-The two layouts have identical asymptotic storage
-requirements. Their performance differences arise
-from memory access patterns, cache behaviour and
-hardware utilisation.
-
-\paragraph{One-dimensional domain decomposition.}
-
-For a horizontal slab decomposition into $P$ MPI ranks,
-each rank contains approximately
-\begin{equation}
-    N_{\mathrm{loc}} = \frac{N_xN_y}{P}
-\end{equation}
-owned lattice sites.
-
-Since the D2Q9 streaming operation includes nearest
-neighbours and diagonal neighbours, each rank requires
-one ghost row on either side of its local domain.
-
-The population storage requirement per rank becomes
-approximately
-\begin{equation}
-    M_{\mathrm{rank}}
-    =
-    2QbN_x
-    \left(\frac{N_y}{P}+2\right),
-\end{equation}
-assuming that both ghost rows are allocated.
-
-Summing over all ranks gives
-\begin{equation}
-    M_{\mathrm{distributed}}
-    \approx 2Qb(N_xN_y+2PN_x).
-\end{equation}
-
-Thus, domain decomposition introduces additional
-storage proportional to the number of ranks and the
-length of the subdomain interfaces.
-
-\paragraph{Halo communication.}
-
-Only three D2Q9 populations propagate across each
-horizontal subdomain interface. Consequently, an
-optimised halo exchange requires a message of
-\begin{equation}
-    m_{\mathrm{halo}} = 3N_xb
-\end{equation}
-bytes per neighbouring rank and per direction.
-
-An interior rank sends and receives data across two
-interfaces. Its total outgoing communication volume
-per time step is
-\begin{equation}
-    V_{\mathrm{send}} = 6N_xb.
-\end{equation}
-
-The incoming volume is identical. Across all $P-1$
-internal interfaces, the total directed message
-payload is
-\begin{equation}
-    V_{\mathrm{global}} = 6N_xb(P-1)
-\end{equation}
-per time step.
-
-If all nine populations in a boundary row are
-communicated instead, the message size becomes
-\begin{equation}
-    m_{\mathrm{full}} = 9N_xb.
-\end{equation}
-
-Communicating only the required populations therefore
-reduces the nominal communication volume by a factor
-of three.
-
-In our implementations, the AoS CPU solver (\texttt{lbm\_mpi.c}) exchanges complete rows of $9 N_x$ doubles ($m_{\mathrm{full}} = 72 N_x\;\mathrm{bytes}$) because an entire row is contiguous in memory and avoids explicit packing. In contrast, the SoA multi-GPU solver (\texttt{lbm\_mpi\_cuda.cu}) uses dedicated GPU \texttt{pack\_kernel} and \texttt{unpack\_kernel} routines to communicate only the three crossing populations ($f_{2,5,6}$ upward and $f_{4,7,8}$ downward), reducing each directional payload by a factor of three to $m_{\mathrm{halo}} = 3 N_x b = 24 N_x\;\mathrm{bytes}$.
-
-\paragraph{Latency-bandwidth communication model.}
-
-The communication time for a message containing $m$
-bytes can be approximated using the latency-bandwidth
-model
-\begin{equation}
-    T_{\mathrm{msg}} = \alpha + \beta m,
-\end{equation}
-where $\alpha$ denotes the message latency and $\beta$
-denotes the inverse effective communication bandwidth.
-
-For an interior rank performing two sequential
-bidirectional halo exchanges, an approximate
-communication cost is
-\begin{equation}
-    T_{\mathrm{comm}}
-    \approx 2\left(\alpha+\beta m_{\mathrm{halo}}\right).
-\end{equation}
-
-This expression assumes approximately symmetric
-communication costs and simultaneous sending and
-receiving within each exchange. Concurrent exchanges
-and network contention may change the observed cost.
-
-Packing, unpacking and device synchronisation introduce
-additional overhead. If communication is staged through
-host memory, device-to-host and host-to-device transfers
-must also be included.
-
-CUDA-aware MPI allows device buffers to be supplied
-directly to MPI. However, the actual communication
-path depends on the MPI implementation, hardware
-interconnect and runtime configuration.
-
-\subsection{Performance bounds}
-
-The Roofline model \citep{Williams2009} provides a
-framework for estimating the attainable performance
-of a computational kernel based on its arithmetic
-intensity, floating-point throughput and memory
-bandwidth.
-
-Let $F$ denote the number of floating-point operations
-per lattice update and $B$ the number of bytes transferred
-to and from main memory per lattice update.
-
-The arithmetic intensity is defined as
-\begin{equation}
-    I = \frac{F}{B}.
-\end{equation}
-
-Using the estimated operation count of $F=142$ and
-the ideal population traffic of the fused D2Q9
-implementation gives
-\begin{align}
-    I_{\mathrm{FP32}}
-        &= \frac{142}{72}
-        \approx 1.97 \;\mathrm{FLOP/byte}, \\
-    I_{\mathrm{FP64}}
-        &= \frac{142}{144}
-        \approx 0.99 \;\mathrm{FLOP/byte}.
-\end{align}
-
-These values indicate relatively low arithmetic
-intensity, suggesting that memory bandwidth may
-limit performance when the population arrays are
-too large to reside in cache.
-
-Let $\Pi_{\mathrm{peak}}$ denote the peak floating-point
-performance of the hardware and $B_{\mathrm{mem}}$
-its attainable memory bandwidth.
-
-The Roofline performance bound is
-\begin{equation}
-    \Pi_{\mathrm{attainable}}
-    \leq
-    \min\left(
-        \Pi_{\mathrm{peak}},
-        B_{\mathrm{mem}}I
-    \right).
-\end{equation}
-
-The corresponding theoretical lattice update rate is
-\begin{equation}
-    R_{\mathrm{max}}
-    =
-    \min\left(
-        \frac{\Pi_{\mathrm{peak}}}{F},
-        \frac{B_{\mathrm{mem}}}{B}
-    \right).
-\end{equation}
-
-Expressing this quantity in million lattice updates
-per second gives
-\begin{equation}
-    \mathrm{MLUPS}_{\mathrm{max}}
-    =
-    10^{-6}
-    \min\left(
-        \frac{\Pi_{\mathrm{peak}}}{F},
-        \frac{B_{\mathrm{mem}}}{B}
-    \right).
-\end{equation}
-
-For a memory-bandwidth-limited implementation, the
-expression simplifies to
-\begin{equation}
-    \mathrm{MLUPS}_{\mathrm{BW}}
-    =
-    \frac{B_{\mathrm{mem}}}{10^6B}.
-\end{equation}
-
-The measured performance can be expressed relative
-to the model prediction using the Roofline efficiency
-\begin{equation}
-    \eta_{\mathrm{roof}}
-    =
-    \frac{\mathrm{MLUPS}_{\mathrm{measured}}}
-         {\mathrm{MLUPS}_{\mathrm{max}}}.
-\end{equation}
-
-A complementary quantity is the effective algorithmic
-memory bandwidth,
-\begin{equation}
-    B_{\mathrm{eff}}
-    =
-    10^6 B\,\mathrm{MLUPS}_{\mathrm{measured}}.
-\end{equation}
-
-This quantity estimates the bandwidth associated
-with the assumed population traffic. It should not
-be interpreted as a direct measurement of DRAM
-traffic unless validated using hardware performance
-counters.
-
-For small lattices, cache reuse may reduce the
-off-chip memory traffic and cause the measured
-performance to exceed the DRAM-based estimate.
-For larger lattices, the Roofline model is expected
-to provide a more representative description of
-the performance limitations.
-
-\paragraph{DelftBlue hardware parameters and FP64 Roofline bounds.}
-All implementations execute in double precision ($b = 8\;\mathrm{bytes}$, $B_{\mathrm{fused}} = 144\;\mathrm{bytes/update}$, $I_{\mathrm{FP64}} = 142/144 \approx 0.986\;\mathrm{FLOP/byte}$). Table~\ref{tab:hardware-bounds} summarises the hardware ceilings for the three DelftBlue resource configurations used in our experiments: a \texttt{compute-p1} CPU node (2$\times$ Intel Xeon Gold 6248R, 48 cores, 3.84~TFLOP/s FP64 AVX-512 peak at 2.5~GHz, 132~GB/s vendor load bandwidth per socket = 264~GB/s per node \citep{DelftBlueCPU}), a full NVIDIA A100 80GB PCIe GPU on \texttt{gpu-a100} (108 SMs, 9.7~TFLOP/s FP64 non-Tensor peak, 1{,}935~GB/s HBM2e bandwidth \citep{NvidiaA100,DelftBlueGPU}), and a fractional A100 MIG \texttt{1g.10gb} instance on \texttt{gpu-a100-small} (14/108 SMs $\approx 1.26\;\mathrm{TFLOP/s}$ FP64, 1/8 HBM2e memory slice = $10\;\mathrm{GB}$ and $241.9\;\mathrm{GB/s}$ \citep{NvidiaA100,DelftBlueGPU}).
+Double buffering stores two arrays of $QN$ populations, requiring $M_{\mathrm{pop}} = 2QNb = \Theta(N)$ bytes ($72N\;\mathrm{B}$ in FP32; $144N\;\mathrm{B}$ in FP64), independent of $N_t$. With 1D horizontal slab decomposition across $P$ ranks and two ghost rows per rank, each rank holds $N_{\mathrm{loc}} \approx N/P$ owned cells and $M_{\mathrm{rank}} = 2Qb N_x (N_y/P + 2)$ bytes (total $M_{\mathrm{dist}} \approx 2Qb(N + 2PN_x)$), plus the 1-byte \texttt{solid} mask and halo buffers.
 
 \begin{table}[htbp]
   \centering
-  \caption{DelftBlue FP64 hardware ceilings and Roofline bounds for the fused D2Q9 BGK kernel ($F=142\;\mathrm{FLOPs}$, $B=144\;\mathrm{B}$, $I_{\mathrm{FP64}}=0.986\;\mathrm{FLOP/B}$). All configurations are strongly memory-bandwidth bound ($I_{\mathrm{FP64}} \ll I^*$).}
+  \caption{Source-level FP64 floating-point operation count per fluid lattice update for constant-$\tau$ D2Q9 BGK.}
+  \label{tab:operation-count}
+  \footnotesize
+  \begin{tabular}{lr|lr}
+    \toprule
+    Operation & FLOPs & Operation & FLOPs \\
+    \midrule
+    Density ($\sum f_i$) & 8 & Squared speed \& common term $a$ & 5 \\
+    Momentum ($\sum \mathbf{c}_i f_i$) & 10 & Equilibrium ($9 \times 10$) & 90 \\
+    Velocity normalisation ($/ \rho$) & 2 & BGK collision ($9 \times 3$) & 27 \\
+    \midrule
+    \multicolumn{2}{l}{\textbf{Total per fluid update ($F$)}} & \multicolumn{2}{r}{\textbf{142}} \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Memory traffic and halo communication}
+A fused pull-streaming and collision pass reads $Q$ populations from $A$ and writes $Q$ to $B$, incurring ideal algorithmic traffic $B_{\mathrm{fused}} = 2Qb$ ($72\;\mathrm{B/update}$ in FP32; $144\;\mathrm{B/update}$ in FP64). Separating collision and streaming doubles traffic to $B_{\mathrm{sep}} = 4Qb$, so kernel fusion provides an immediate $2\times$ memory-traffic reduction. Actual DRAM traffic can exceed $B_{\mathrm{fused}}$ due to CPU write-allocate (Read-For-Ownership adding $Qb = 72\;\mathrm{B/update}$ on cache-miss writes to $B$), \texttt{solid}-mask reads, and boundary passes. While AoS ($f[y][x][i]$) keeps one cell's populations contiguous on CPUs, SoA ($f[i][y][x]$) aligns warp-adjacent threads on GPUs for coalesced global loads and stores.
+
+Across a horizontal slab interface, only three populations propagate in each direction, so selective packing requires $m_{\mathrm{halo}} = 3 N_x b = 24 N_x\;\mathrm{B}$ per direction ($V_{\mathrm{send}} = 6 N_x b$ per interior rank; $V_{\mathrm{global}} = 6 N_x b (P-1)$ across $P-1$ interfaces). Our multi-GPU SoA code uses dedicated pack/unpack kernels to send $m_{\mathrm{halo}}$, whereas our AoS CPU code sends full contiguous rows ($m_{\mathrm{full}} = 9 N_x b = 72 N_x\;\mathrm{B}$, $3\times$ larger) to avoid packing overhead. Under the latency--bandwidth model $T_{\mathrm{msg}} = \alpha + \beta m$, an interior rank's two bidirectional exchanges cost
+\begin{equation}
+  T_{\mathrm{comm}} \approx 2(\alpha + \beta m_{\mathrm{halo}}),
+\end{equation}
+plus pack/unpack, synchronisation, and---if not using CUDA-aware MPI---explicit PCIe host-staging copies.
+
+\subsection{Roofline performance bounds}
+In the Roofline model \citep{Williams2009}, arithmetic intensity $I = F/B$ bounds attainable compute throughput $\Pi_{\mathrm{att}}$ and lattice update rate $\mathrm{MLUPS}_{\max}$ against peak floating-point throughput $\Pi_{\mathrm{peak}}$ and memory bandwidth $B_{\mathrm{mem}}$:
+\begin{equation}
+  \Pi_{\mathrm{att}} \le \min\!\left(\Pi_{\mathrm{peak}},\, B_{\mathrm{mem}} I\right), \qquad
+  \mathrm{MLUPS}_{\max} = 10^{-6}\min\!\left(\frac{\Pi_{\mathrm{peak}}}{F},\, \frac{B_{\mathrm{mem}}}{B}\right).
+\end{equation}
+For our FP64 fused D2Q9 kernel, $I_{\mathrm{FP64}} = 142/144 \approx 0.986\;\mathrm{FLOP/byte}$. Measured performance is evaluated via Roofline efficiency $\eta_{\mathrm{roof}} = \mathrm{MLUPS}_{\mathrm{meas}} / \mathrm{MLUPS}_{\max}$ and effective algorithmic bandwidth $B_{\mathrm{eff}} = 10^6 B\,\mathrm{MLUPS}_{\mathrm{meas}}$. Table~\ref{tab:hardware-bounds} lists the matched DelftBlue hardware ceilings \citep{DelftBlueCPU,DelftBlueGPU,NvidiaA100}. Because $I_{\mathrm{FP64}} \approx 0.99$ sits $5\times$--$15\times$ below every hardware ridge point $I^* = \Pi_{\mathrm{peak}}/B_{\mathrm{mem}}$, all platforms are strictly memory-bandwidth bound ($\mathrm{MLUPS}_{\max} = B_{\mathrm{mem}}/(10^6 B)$). Notably, one full A100 offers $7.3\times$ the peak bandwidth of a 48-core CPU node ($1{,}935$ vs.\ $264\;\mathrm{GB/s}$), whereas one fractional MIG \texttt{1g.10gb} slice ($1/8$ HBM2e = $241.9\;\mathrm{GB/s}$) closely matches a full 48-core CPU node.
+
+\begin{table}[htbp]
+  \centering
+  \caption{DelftBlue FP64 ceilings and Roofline bounds for fused D2Q9 BGK ($F=142\;\mathrm{FLOPs}$, $B=144\;\mathrm{B}$, $I_{\mathrm{FP64}}=0.986\;\mathrm{FLOP/B}$).}
   \label{tab:hardware-bounds}
-  \small
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
   \begin{tabular}{lrrrrr}
     \toprule
-    Hardware configuration & $\Pi_{\mathrm{peak}}$ & $B_{\mathrm{mem}}$ & Ridge $I^*$ & $\Pi_{\mathrm{att}}$ & $\mathrm{MLUPS}_{\max}$ \\
-     & (GFLOP/s) & (GB/s) & (FLOP/B) & (GFLOP/s) & ($10^6$/s) \\
+    Hardware configuration & $\Pi_{\mathrm{peak}}$ (GF/s) & $B_{\mathrm{mem}}$ (GB/s) & Ridge $I^*$ & $\Pi_{\mathrm{att}}$ (GF/s) & $\mathrm{MLUPS}_{\max}$ \\
     \midrule
-    CPU 1 socket (24 cores, Xeon 6248R) & 1{,}920 & 132.0 & 14.5 & 130.2 & 917 \\
-    CPU 1 node (48 cores, 2$\times$ Xeon 6248R) & 3{,}840 & 264.0 & 14.5 & 260.3 & 1{,}833 \\
+    CPU 1 socket (24c, Xeon 6248R) & 1{,}920 & 132.0 & 14.5 & 130.2 & 917 \\
+    CPU 1 node (48c, 2$\times$ Xeon 6248R) & 3{,}840 & 264.0 & 14.5 & 260.3 & 1{,}833 \\
     \midrule
     1$\times$ A100 MIG \texttt{1g.10gb} (14 SMs) & 1{,}257 & 241.9 & 5.2 & 238.5 & 1{,}680 \\
     2$\times$ A100 MIG \texttt{1g.10gb} (agg.) & 2{,}515 & 483.8 & 5.2 & 477.1 & 3{,}360 \\
@@ -813,264 +247,29 @@ All implementations execute in double precision ($b = 8\;\mathrm{bytes}$, $B_{\m
   \end{tabular}
 \end{table}
 
-Two immediate theoretical predictions follow from Table~\ref{tab:hardware-bounds}. First, because $I_{\mathrm{FP64}} \approx 0.99\;\mathrm{FLOP/byte}$ lies $5\times$ to $15\times$ below the hardware ridge points $I^* = \Pi_{\mathrm{peak}} / B_{\mathrm{mem}}$, every platform is firmly in the memory-bandwidth-bound regime. Second, a single full A100 GPU offers $7.3\times$ the peak memory bandwidth of an entire 48-core CPU node (1{,}935 vs.\ 264~GB/s) and $8.0\times$ the bandwidth of a single MIG \texttt{1g.10gb} slice (241.9~GB/s), while a single MIG slice has nearly the same theoretical bandwidth ceiling as a full 48-core CPU node (1{,}680 vs.\ 1{,}833~MLUPS).
-
 \subsection{Expected scaling and critical path}
-
-\paragraph{Strong scaling.}
-
-Strong scaling describes the change in runtime when
-the number of computational resources increases while
-the global problem size remains fixed.
-
-Let $T(P)$ denote the runtime using $P$ equivalent
-computational workers. The speedup and parallel
-efficiency are defined as
-\begin{align}
-    S(P) &= \frac{T(1)}{T(P)}, \\
-    E(P) &= \frac{S(P)}{P}.
-\end{align}
-
-Under ideal conditions, the computational work is
-distributed equally between workers, resulting in
+For strong scaling at fixed $N$, speedup is $S(P) = T(1)/T(P)$ and parallel efficiency is $E(P) = S(P)/P$, governed by
 \begin{equation}
-    T_{\mathrm{ideal}}(P) = \frac{T(1)}{P}.
+  T(P) \approx T_{\mathrm{serial}} + N_t\left(\frac{\gamma N}{P} + T_{\mathrm{comm}}(P) + T_{\mathrm{sync}}(P)\right), \qquad
+  \frac{V_{\mathrm{send}}}{N_{\mathrm{loc}}} = \frac{6 N_x b}{N_x N_y / P} = \frac{6 b P}{N_y},
 \end{equation}
+where $\gamma$ is the compute time per cell on one worker. Under 1D slab decomposition, the communication-to-computation ratio grows linearly with $P/N_y$; hence strong-scaling efficiency improves on taller grids (larger $N_y$) and drops at high rank counts. On multi-core CPUs, shared DRAM-controller saturation across NUMA domains additionally bends strong scaling before MPI latency dominates. In weak scaling ($E_{\mathrm{weak}}(P) = T(1, N_0)/T(P, PN_0)$), scaling $N_y \propto P$ at fixed $N_x$ preserves both local work and halo size (planned for future multi-node runs). At very large $P$, 2D decomposition ($P=P_x P_y$) improves the perimeter-to-area ratio to $\Theta(\sqrt{P/N})$ at the cost of diagonal neighbour messages (theoretical extension).
 
-However, the actual runtime includes communication,
-synchronisation and other parallel overheads.
-
-A simplified runtime model for the distributed
-LBM solver is
+Successive time steps form a sequential critical path of length $N_t$. Within one step, non-overlapped execution serialises halo exchange before updating all rows, whereas ideal dual-stream overlap (Algorithm~\ref{alg:lbm-overlap}) runs interior rows concurrently with halo communication:
 \begin{equation}
-    T(P) \approx T_{\mathrm{serial}}
-    + N_t \left(
-        \frac{\gamma N}{P}
-        + T_{\mathrm{comm}}(P)
-        + T_{\mathrm{sync}}(P)
-    \right),
+  T_{\mathrm{step}}^{\mathrm{no\,ovl}} = T_{\mathrm{halo}} + T_{\mathrm{int}} + T_{\mathrm{edge}} + T_{\mathrm{bc}}, \qquad
+  T_{\mathrm{step}}^{\mathrm{ovl}} = \max(T_{\mathrm{halo}}, T_{\mathrm{int}}) + T_{\mathrm{edge}} + T_{\mathrm{bc}},
 \end{equation}
-where $\gamma$ denotes the effective computation
-time per lattice site on one worker.
-
-For horizontal slab decomposition, the computational
-work per rank decreases approximately as $P^{-1}$,
-whereas the length of the subdomain interface
-remains constant.
-
-The communication-to-computation ratio therefore
-increases with the number of ranks:
-\begin{equation}
-    \frac{V_{\mathrm{send}}}{N_{\mathrm{loc}}}
-    =
-    \frac{6N_xb}{N_xN_y/P}
-    =
-    \frac{6bP}{N_y}.
-\end{equation}
-
-Consequently, communication is expected to become
-increasingly significant as the number of ranks
-increases.
-
-For the multi-core CPU implementation, saturation
-of the shared memory bandwidth may additionally
-limit strong scaling before communication overhead
-becomes dominant.
-
-For the multi-GPU implementation, each GPU introduces
-additional device-memory bandwidth and computational
-capacity. However, the benefits of adding GPUs may
-eventually be limited by inter-device communication,
-kernel-launch overhead and insufficient work per GPU.
-
-\paragraph{Weak scaling.}
-
-Weak scaling considers the runtime when the
-problem size increases proportionally to the number
-of computational resources.
-
-The weak-scaling efficiency is defined as
-\begin{equation}
-    E_{\mathrm{weak}}(P)
-    =
-    \frac{T(1,N_0)}{T(P,PN_0)},
-\end{equation}
-where $N_0$ denotes the number of lattice sites
-assigned to one worker.
-
-For ideal weak scaling, the computational workload
-per worker remains constant and
-\begin{equation}
-    E_{\mathrm{weak}}(P)=1.
-\end{equation}
-
-For horizontal slab decomposition, increasing
-$N_y$ proportionally to $P$ while keeping $N_x$
-constant maintains both a constant local problem
-size and a constant halo message size.
-
-Increasing both spatial dimensions instead
-increases the length of the subdomain interfaces.
-The weak-scaling behaviour therefore depends on
-how the global lattice dimensions are increased.
-
-In the current experimental campaign we focus on strong scaling; the weak-scaling model above defines the protocol for future multi-node weak-scaling runs (scaling $N_y \propto P$ at fixed $N_x$).
-
-\paragraph{Two-dimensional domain decomposition.}
-
-For a two-dimensional decomposition into $P_x$
-and $P_y$ subdomains, with
-\begin{equation}
-    P=P_xP_y,
-\end{equation}
-the approximate local dimensions are
-\begin{align}
-    n_x &= \frac{N_x}{P_x}, \\
-    n_y &= \frac{N_y}{P_y}.
-\end{align}
-
-The local computational workload is proportional
-to the subdomain area,
-\begin{equation}
-    W_{\mathrm{loc}}\propto n_xn_y,
-\end{equation}
-whereas halo communication is proportional to the
-subdomain perimeter,
-\begin{equation}
-    V_{\mathrm{halo}}\propto n_x+n_y.
-\end{equation}
-
-For approximately square subdomains, the
-communication-to-computation ratio therefore
-scales as
-\begin{equation}
-    \frac{V_{\mathrm{halo}}}{W_{\mathrm{loc}}}
-    =
-    \Theta\left(\sqrt{\frac{P}{N}}\right).
-\end{equation}
-
-This scaling is more favourable than that of
-one-dimensional slab decomposition for large
-numbers of ranks. However, two-dimensional
-decomposition requires communication with
-additional neighbours, including diagonal
-neighbours for the D2Q9 stencil.
-
-Its practical benefit therefore depends on
-the balance between communication volume,
-message latency and implementation overhead.
-
-All implemented solvers currently use 1D horizontal slab decomposition; 2D block decomposition is retained here as a theoretical extension relevant at much higher rank counts ($P \gg 8$).
-
-\paragraph{Critical path.}
-
-Although the collision and streaming operations
-expose spatial parallelism, successive time steps
-cannot be evaluated independently.
-
-The distribution functions at time step $t+1$
-depend on the updated distributions at time
-step $t$. The algorithm therefore contains at
-least $N_t$ sequential dependency stages.
-
-Within each time step, lattice sites can be
-updated concurrently once the required
-distribution functions are available.
-
-For a parallel implementation without
-communication-computation overlap, the
-critical path of a time step can be approximated by
-\begin{equation}
-    T_{\mathrm{step}}^{\mathrm{no\ overlap}}
-    =
-    T_{\mathrm{halo}}
-    + T_{\mathrm{interior}}
-    + T_{\mathrm{edge}}
-    + T_{\mathrm{boundary}},
-\end{equation}
-where $T_{\mathrm{halo}}$ includes the packing,
-communication and unpacking operations.
-
-Interior lattice sites do not depend on newly
-received ghost populations. Their updates can
-therefore be performed concurrently with halo
-communication.
-
-With ideal overlap, the critical path becomes
-\begin{equation}
-    T_{\mathrm{step}}^{\mathrm{overlap}}
-    =
-    \max\left(
-        T_{\mathrm{halo}},
-        T_{\mathrm{interior}}
-    \right)
-    + T_{\mathrm{edge}}
-    + T_{\mathrm{boundary}}.
-\end{equation}
-
-The maximum time saving predicted by this model is
-\begin{equation}
-    \Delta T_{\mathrm{step}}
-    =
-    \min\left(
-        T_{\mathrm{halo}},
-        T_{\mathrm{interior}}
-    \right).
-\end{equation}
-
-The effectiveness of communication-computation
-overlap therefore depends on whether sufficient
-independent interior work is available to hide
-the communication cost.
-
-At high worker counts, the local subdomains
-become smaller, reducing the amount of interior
-work available for overlap.
-
-The actual overlap may also be limited by MPI
-progress, CUDA stream dependencies, synchronisation
-overhead and competition for memory bandwidth.
-
-\paragraph{Expected performance behaviour.}
-
-Based on the preceding analysis, we expect the
-following performance trends:
-\begin{itemize}
-    \item Approximately linear growth in runtime
-    with the number of lattice updates for
-    sufficiently large problems.
-
-    \item Improved CPU throughput with increasing
-    core count until memory bandwidth or parallel
-    overhead becomes limiting.
-
-    \item Higher GPU utilisation for larger lattices,
-    as fixed kernel-launch overhead becomes less
-    significant relative to the computational work.
-
-    \item Reduced strong-scaling efficiency at high
-    MPI rank or GPU counts due to the increasing
-    communication-to-computation ratio.
-
-    \item Potential improvements from kernel fusion,
-    coalesced memory accesses, selective halo
-    communication and communication-computation
-    overlap.
-\end{itemize}
-
-These expectations constitute theoretical hypotheses
-that will be evaluated against the experimental
-results.
+saving at most $\min(T_{\mathrm{halo}}, T_{\mathrm{int}})$ per step whenever sufficient interior work exists to hide communication.
 
 \clearpage
 \section{Numerical experiments and discussion}
 \subsection{Experimental setup}
-
-All benchmarks were executed on the TU Delft DelftBlue supercomputer \citep{DelftBlueCPU,DelftBlueGPU} under the \texttt{Education-EEMCS-Courses-WI4049TU} Slurm allocation using the \texttt{2026} software stack. Table~\ref{tab:exp-setup} summarises the partitions, compilers, compilation flags, grid dimensions, iteration counts, and repetition protocols for each benchmark campaign.
+All benchmarks ran on DelftBlue \citep{DelftBlueCPU,DelftBlueGPU} under \texttt{Education-EEMCS-Courses-WI4049TU} using the \texttt{2026} module stack (Table~\ref{tab:exp-setup}). Only the time-stepping loop is timed (\texttt{MPI\_Wtime}+\texttt{MPI\_Reduce(MAX)} for CPU/multi-GPU; \texttt{cudaEventElapsedTime} for 1-GPU), excluding allocation, initialisation, and disk I/O. CPU and 1-GPU sweeps run a 500-step untimed warm-up followed by 5 repetitions; multi-GPU runs execute 3 repetitions of 10k--20k steps ($8\times 10^{10}$--$1.6\times 10^{11}$ updates/run, $\mathrm{CV} < 0.7\%$).
 
 \begin{table}[htbp]
   \centering
-  \caption{Summary of DelftBlue experimental configurations, build flags, and benchmark protocols (all runs at $\mathrm{Re}=100$, $u_{\mathrm{in}}=0.05$, FP64).}
+  \caption{DelftBlue experimental configurations, build flags, and protocols ($\mathrm{Re}=100$, $u_{\mathrm{in}}=0.05$, FP64).}
   \label{tab:exp-setup}
   \footnotesize
   \setlength{\tabcolsep}{4pt}
@@ -1078,75 +277,59 @@ All benchmarks were executed on the TU Delft DelftBlue supercomputer \citep{Delf
     \toprule
     Experiment & Partition / Hardware & Modules & Compiler \& Flags & Grid / Steps / Reps \\
     \midrule
-    CPU strong & \texttt{compute-p1} & \texttt{2026 cpu}, & \texttt{mpicc -O3 -lm} & $1600\times 400$, 5k steps \\
-    scaling & 2$\times$ Xeon 6248R (48c) & \texttt{openmpi} & \texttt{-march=native} & 500 warm-up, 5 reps \\
-    & $P \in \{1..16,32,48\}$ & & \texttt{--cpu-bind=cores} & \\
+    CPU strong & \texttt{compute-p1}: 2$\times$ Xeon 6248R & \texttt{2026 cpu}, & \texttt{mpicc -O3 -lm} & $1600{\times}400$, 5k steps \\
+    scaling & (48 cores), $P \in \{1..16,32,48\}$ & \texttt{openmpi} & \texttt{-march=native --cpu-bind=cores} & 500 warm-up, 5 reps \\
     \midrule
-    1-GPU block & \texttt{gpu-a100-small} & \texttt{2026}, & \texttt{nvcc -O3} & $1600\times 400$, 5k steps \\
-    sweep & A100 MIG \texttt{1g.10gb} & \texttt{cuda} & \texttt{-arch=sm\_80} & 500 warm-up, 5 reps \\
-    & $\texttt{block} \in \{32..512\}$ & & & \\
+    1-GPU block & \texttt{gpu-a100-small}: A100 MIG & \texttt{2026}, & \texttt{nvcc -O3 -arch=sm\_80} & $1600{\times}400$, 5k steps \\
+    sweep & \texttt{1g.10gb}, $\texttt{block} \in \{32..512\}$ & \texttt{cuda} & & 500 warm-up, 5 reps \\
     \midrule
-    Multi-GPU & \texttt{gpu-a100} (A100) \& & \texttt{2026 gpu}, & \texttt{nvcc -O3 -arch=sm\_80} & $4000\times 1000$ (20k st) \\
-    1 vs.\ 2 GPUs & \texttt{gpu-a100-small} & \texttt{cuda/12.5}, & \texttt{-ccbin mpicxx} & $8000\times 2000$ (10k st) \\
-    & (MIG \texttt{1g.10gb}), $\texttt{b}=128$ & \texttt{openmpi} & \texttt{-DCUDA\_AWARE} & 3 reps each \\
+    Multi-GPU & \texttt{gpu-a100} (A100) \& & \texttt{2026 gpu}, & \texttt{nvcc -O3 -arch=sm\_80} & $4000{\times}1000$ (20k st) \\
+    1 vs.\ 2 GPUs & \texttt{gpu-a100-small} (MIG), $\texttt{b}=128$ & \texttt{cuda/12.5}, \texttt{openmpi} & \texttt{-ccbin mpicxx -DCUDA\_AWARE} & $8000{\times}2000$ (10k st), 3 reps \\
     \bottomrule
   \end{tabular}
 \end{table}
 
-\paragraph{Timing, warm-up, and repetitions.}
-In every solver, only the core time-stepping loop is timed; memory allocation, initialisation, and final \texttt{velocity.dat} disk output are excluded so measurements reflect steady-state computational and communication performance. The CPU and multi-GPU solvers synchronise ranks with \texttt{MPI\_Barrier} before recording \texttt{MPI\_Wtime()} (with \texttt{cudaDeviceSynchronize()} before stopping on GPUs) and report the maximum elapsed time across ranks via \texttt{MPI\_Reduce(MPI\_MAX)}. The single-GPU solver times the kernel loop on the device using \texttt{cudaEventElapsedTime}. For the CPU strong-scaling and single-GPU block-size sweeps, each configuration begins with an untimed 500-step warm-up run (to stabilise CPU frequency scaling, cache/NUMA allocation, and CUDA context initialisation) followed by 5 timed repetitions; multi-GPU benchmarks execute 3 repetitions per configuration on 10{,}000--20{,}000 steps ($8\times 10^{10}$ to $1.6\times 10^{11}$ lattice updates per run), yielding very low run-to-run variance ($\mathrm{CV} < 0.7\%$ across all settings).
-
 \subsection{Correctness results}
 \label{sec:correctness}
-
-\paragraph{Qualitative flow verification.}
-Figure~\ref{fig:velocity-cpu} shows the velocity magnitude field $|\mathbf{u}|$ produced by \texttt{lbm\_mpi.c} on an $800\times 200$ channel at $\mathrm{Re}=100$ ($u_{\mathrm{in}}=0.05$, $\tau=0.56$). The flow exhibits the expected physical behaviour: zero velocity inside the circular cylinder and along the no-slip top and bottom channel walls, boundary-layer acceleration around the upper and lower flanks of the cylinder (peaking near $|\mathbf{u}| \approx 0.075 \approx 1.5\,u_{\mathrm{in}}$), a low-velocity recirculation wake directly behind the obstacle, and smooth outflow at $x=N_x-1$ without numerical instability or reflections.
+Figure~\ref{fig:velocity-cpu} confirms physically consistent flow on $800\times 200$ at $\mathrm{Re}=100$: zero velocity inside the cylinder and along no-slip walls, peak flank acceleration near $|\mathbf{u}| \approx 0.075$, a clean recirculation wake, and reflection-free outflow. Quantitatively, Table~\ref{tab:correctness} shows that final global fluid mass is \emph{identical to all six printed decimals} across the sequential CPU baseline ($P=1$), all multi-core MPI counts ($P=2$--$48$), and all single-GPU block sizes ($32$--$512$) on $1600\times 400$, and likewise between 1 and 2 GPUs on $4000\times 1000$; on $8000\times 2000$, 1-GPU and 2-GPU totals differ by $6.3\times 10^{-14}$ relative (FP64 reduction rounding).
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.92\linewidth]{docs/velocity_cpu.png}
-  \caption{Velocity magnitude $|\mathbf{u}|$ (lattice units) for 2D channel flow past a circular cylinder at $\mathrm{Re}=100$ on an $800\times 200$ lattice produced by \texttt{lbm\_mpi.c} and visualised with \texttt{plot\_velocity.py}.}
+  \includegraphics[width=0.80\linewidth]{docs/velocity_cpu.png}
+  \caption{Velocity magnitude $|\mathbf{u}|$ (lattice units) for channel flow past a circular cylinder ($800\times 200$, $\mathrm{Re}=100$, \texttt{lbm\_mpi.c}).}
   \label{fig:velocity-cpu}
 \end{figure}
 
-\paragraph{Quantitative cross-implementation consistency.}
-Table~\ref{tab:correctness} compares the final global fluid mass $\sum_{\mathbf{x}\in\Omega_f}\rho(\mathbf{x})$ across all benchmarked configurations. On the $1600\times 400$ grid (5{,}000 steps, $\tau=0.62$), the single-rank sequential CPU baseline, all multi-core MPI runs up to $P=48$, and all single-GPU CUDA runs across block sizes $32$--$512$ produce the \emph{exact same} printed total mass of $636{,}850.674196$. Likewise, on $4000\times 1000$ (20{,}000 steps, $\tau=0.80$), 1-GPU and 2-GPU CUDA-aware MPI runs agree to all printed digits ($3{,}982{,}478.049619$) on both full A100 and MIG \texttt{1g.10gb} hardware. On $8000\times 2000$ (10{,}000 steps, $\tau=1.10$), 1-GPU and 2-GPU runs differ by $10^{-6}$ out of $1.59\times 10^7$ (relative difference $6.3\times 10^{-14}$), matching FP64 floating-point reduction associativity across subdomains. While global mass invariance is a strong check against halo corruption and boundary errors, direct pointwise $L^2$/$L^\infty$ comparisons of the exported $(u_x, u_y, \rho)$ fields against $P=1$ remain to be logged in a dedicated verification run.
-
 \begin{table}[htbp]
   \centering
-  \caption{Global fluid mass $\sum_{\mathbf{x}\in\Omega_f}\rho(\mathbf{x})$ agreement across sequential CPU, parallel CPU MPI, single-GPU CUDA, and multi-GPU MPI+CUDA runs ($\mathrm{Re}=100$, FP64).}
+  \caption{Global fluid mass $\sum_{\mathbf{x}\in\Omega_f}\rho(\mathbf{x})$ consistency across sequential, CPU MPI, 1-GPU, and 2-GPU runs ($\mathrm{Re}=100$, FP64).}
   \label{tab:correctness}
-  \small
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
   \begin{tabular}{llrrl}
     \toprule
-    Grid ($N_x\times N_y$) & Implementation / Sweep & Steps & $\tau$ & Final total mass \\
+    Grid & Implementation / Sweep & Steps & $\tau$ & Final total mass \\
     \midrule
-    $1600\times 400$ & CPU baseline ($P=1$, \texttt{lbm\_mpi.c}) & 5{,}000 & 0.62 & $636{,}850.674196$ \\
-    $1600\times 400$ & CPU MPI ($P=2,4,\dots,48$) & 5{,}000 & 0.62 & $636{,}850.674196$ (identical) \\
-    $1600\times 400$ & 1-GPU CUDA ($\texttt{block}=32$--$512$) & 5{,}000 & 0.62 & $636{,}850.674196$ (identical) \\
-    \midrule
-    $4000\times 1000$ & 1$\times$ A100 \& 1$\times$ MIG ($P=1$) & 20{,}000 & 0.80 & $3{,}982{,}478.049619$ \\
-    $4000\times 1000$ & 2$\times$ A100 \& 2$\times$ MIG ($P=2$) & 20{,}000 & 0.80 & $3{,}982{,}478.049619$ (identical) \\
-    \midrule
-    $8000\times 2000$ & 1$\times$ A100 \& 1$\times$ MIG ($P=1$) & 10{,}000 & 1.10 & $15{,}882{,}014.222768$ \\
-    $8000\times 2000$ & 2$\times$ A100 \& 2$\times$ MIG ($P=2$) & 10{,}000 & 1.10 & $15{,}882{,}014.222767$ ($\Delta_{\mathrm{rel}} = 6.3\times 10^{-14}$) \\
+    $1600{\times}400$ & CPU $P=1$; CPU MPI $P=2..48$; 1-GPU $\texttt{b}=32..512$ & 5{,}000 & 0.62 & $636{,}850.674196$ (identical) \\
+    $4000{\times}1000$ & 1 \& 2 GPUs (full A100 and MIG \texttt{1g.10gb}) & 20{,}000 & 0.80 & $3{,}982{,}478.049619$ (identical) \\
+    $8000{\times}2000$ & 1 GPU vs.\ 2 GPUs (full A100 and MIG) & 10{,}000 & 1.10 & $15{,}882{,}014.222768$ vs.\ $.222767$ ($\Delta_{\mathrm{rel}}{=}6.3{\times}10^{-14}$) \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 \subsection{Performance results}
-
 \paragraph{Multi-core CPU strong scaling.}
-Table~\ref{tab:cpu-scaling} and Figures~\ref{fig:cpu-throughput}--\ref{fig:cpu-speedup} present strong-scaling results for \texttt{lbm\_mpi.c} on a single 48-core DelftBlue \texttt{compute-p1} node ($1600\times 400$, 5{,}000 steps, $3.2\times 10^9$ total lattice updates, 5 repetitions per rank count). On $P=1$ core, the solver takes $109.21\;\mathrm{s}$ ($29.3\;\mathrm{MLUPS}$, $4.22\;\mathrm{GB/s}$ effective algorithmic bandwidth). Scaling stays nearly linear up to $P=12$ ($11.18\times$ speedup, $93.2\%$ efficiency) and remains high at $P=16$ ($14.26\times$, $89.1\%$). Across the full dual-socket node ($P=32$ and $P=48$), runtime drops to $4.580\;\mathrm{s}$ and $3.313\;\mathrm{s}$, achieving $966.0\;\mathrm{MLUPS}$ ($139.1\;\mathrm{GB/s}$ effective bandwidth), a $32.97\times$ speedup, and $68.7\%$ parallel efficiency.
+Table~\ref{tab:cpu-scaling} and Figures~\ref{fig:cpu-throughput}--\ref{fig:cpu-speedup} show CPU strong scaling on $1600\times 400$ ($3.2\times 10^9$ updates). Runtime drops from $109.21\;\mathrm{s}$ ($29.3\;\mathrm{MLUPS}$) on 1 core to $3.313\;\mathrm{s}$ ($966.0\;\mathrm{MLUPS}$, $139.1\;\mathrm{GB/s}$) on 48 cores---a $32.97\times$ speedup ($68.7\%$ efficiency), with near-linear scaling ($>89\%$ efficiency) up to $P=16$.
 
 \begin{table}[htbp]
   \centering
-  \caption{CPU strong scaling on one DelftBlue \texttt{compute-p1} node (2$\times$ Xeon Gold 6248R, $1600\times 400$, 5{,}000 steps, mean $\pm$ SD over 5 runs). Roofline efficiency $\eta_{\mathrm{roof}}$ is relative to the 48-core node ceiling ($264\;\mathrm{GB/s}$, $1{,}833\;\mathrm{MLUPS}$).}
+  \caption{CPU strong scaling on one \texttt{compute-p1} node ($1600\times 400$, 5{,}000 steps, mean $\pm$ SD over 5 runs; $\eta_{\mathrm{roof}}$ vs.\ 48-core node ceiling $264\;\mathrm{GB/s}$).}
   \label{tab:cpu-scaling}
-  \small
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
   \begin{tabular}{rrrrrrr}
     \toprule
-    Ranks $P$ & Time (s) & MLUPS & Speedup $S(P)$ & Eff.\ $E(P)$ & $B_{\mathrm{eff}}$ (GB/s) & $\eta_{\mathrm{roof}}$ (node) \\
+    Ranks $P$ & Time (s) & MLUPS & $S(P)$ & $E(P)$ & $B_{\mathrm{eff}}$ (GB/s) & $\eta_{\mathrm{roof}}$ (node) \\
     \midrule
     1  & $109.207 \pm 0.037$ & $29.3 \pm 0.0$  & $1.00\times$  & $100.0\%$ & $4.2$   & $1.6\%$  \\
     2  & $54.791 \pm 0.039$  & $58.4 \pm 0.0$  & $1.99\times$  & $99.7\%$  & $8.4$   & $3.2\%$  \\
@@ -1162,29 +345,30 @@ Table~\ref{tab:cpu-scaling} and Figures~\ref{fig:cpu-throughput}--\ref{fig:cpu-s
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.84\linewidth]{docs/cpu_throughput.pdf}
-  \caption{CPU strong scaling on a DelftBlue \texttt{compute-p1} node ($1600\times 400$, 5{,}000 steps, 5 repetitions): mean throughput (MLUPS) and effective algorithmic bandwidth $B_{\mathrm{eff}}$ versus MPI rank count $P$.}
+  \includegraphics[width=0.76\linewidth]{docs/cpu_throughput.pdf}
+  \caption{CPU strong scaling ($1600\times 400$, 5{,}000 steps): mean throughput (MLUPS) and effective bandwidth $B_{\mathrm{eff}}$ vs.\ MPI ranks $P$.}
   \label{fig:cpu-throughput}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.84\linewidth]{docs/cpu_speedup.pdf}
-  \caption{CPU strong-scaling speedup $S(P) = T(1)/T(P)$ versus ideal linear scaling on a DelftBlue \texttt{compute-p1} node ($1600\times 400$, 5{,}000 steps), annotated with parallel efficiency $E(P)$.}
+  \includegraphics[width=0.76\linewidth]{docs/cpu_speedup.pdf}
+  \caption{CPU strong-scaling speedup $S(P)=T(1)/T(P)$ versus ideal linear scaling ($1600\times 400$), annotated with parallel efficiency.}
   \label{fig:cpu-speedup}
 \end{figure}
 
 \paragraph{Single-GPU CUDA block-size tuning.}
-Figure~\ref{fig:gpu-block} and Table~\ref{tab:gpu-block} show the effect of 1D thread-block size on \texttt{lbm\_cuda\_1gpu.cu} for the identical $1600\times 400$, 5{,}000-step workload on an A100 MIG \texttt{1g.10gb} slice. Throughput is virtually flat across $\texttt{block} \in \{32, 64, 128\}$, peaking at $\texttt{block}=64$ ($886.9\;\mathrm{MLUPS}$, $3.608\;\mathrm{s}$, $127.7\;\mathrm{GB/s}$, $52.8\%$ of the slice HBM2e ceiling). Larger blocks degrade throughput noticeably: $-12.9\%$ at $\texttt{block}=256$ ($772.1\;\mathrm{MLUPS}$) and $-23.0\%$ at $\texttt{block}=512$ ($682.5\;\mathrm{MLUPS}$). Notably, on this identical $1600\times 400$ problem, a single 1/8-memory MIG slice ($3.608\;\mathrm{s}$) nearly matches an entire 48-core CPU node ($3.313\;\mathrm{s}$) and outperforms a single CPU core by $30.3\times$.
+Table~\ref{tab:gpu-block} and Figure~\ref{fig:gpu-block} report the block-size sweep on MIG \texttt{1g.10gb} ($1600\times 400$). Throughput is flat for $\texttt{block}\in\{32,64,128\}$ (peaking at $\texttt{block}=64$: $886.9\;\mathrm{MLUPS}$, $3.608\;\mathrm{s}$, matching nearly a full 48-core CPU node at $3.313\;\mathrm{s}$ and beating 1 CPU core by $30.3\times$), then drops by $12.9\%$ at $256$ and $23.0\%$ at $512$.
 
 \begin{table}[htbp]
   \centering
-  \caption{Single-GPU CUDA block-size sweep on A100 MIG \texttt{1g.10gb} ($1600\times 400$, 5{,}000 steps, 5 runs). Roofline efficiency $\eta_{\mathrm{roof}}$ is relative to the MIG slice ceiling ($241.9\;\mathrm{GB/s}$, $1{,}680\;\mathrm{MLUPS}$).}
+  \caption{Single-GPU CUDA block-size sweep on A100 MIG \texttt{1g.10gb} ($1600\times 400$, 5{,}000 steps, 5 runs; $\eta_{\mathrm{roof}}$ vs.\ $241.9\;\mathrm{GB/s}$).}
   \label{tab:gpu-block}
-  \small
+  \footnotesize
+  \setlength{\tabcolsep}{4.5pt}
   \begin{tabular}{rrrrrr}
     \toprule
-    Block size & Time (s) & MLUPS & Relative vs.\ 32 & $B_{\mathrm{eff}}$ (GB/s) & $\eta_{\mathrm{roof}}$ (MIG) \\
+    Block size & Time (s) & MLUPS & Rel.\ vs.\ 32 & $B_{\mathrm{eff}}$ (GB/s) & $\eta_{\mathrm{roof}}$ (MIG) \\
     \midrule
     32  & $3.631 \pm 0.000$ & $881.3 \pm 0.1$ & $1.000\times$ & $126.9$ & $52.5\%$ \\
     \textbf{64} & $\mathbf{3.608 \pm 0.000}$ & $\mathbf{886.9 \pm 0.0}$ & $\mathbf{1.006\times}$ & $\mathbf{127.7}$ & $\mathbf{52.8\%}$ \\
@@ -1197,25 +381,23 @@ Figure~\ref{fig:gpu-block} and Table~\ref{tab:gpu-block} show the effect of 1D t
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.72\linewidth]{docs/gpu_block_sweep.pdf}
-  \caption{Single-GPU CUDA throughput (MLUPS) and effective bandwidth $B_{\mathrm{eff}}$ versus thread-block size on an A100 MIG \texttt{1g.10gb} slice ($1600\times 400$, 5{,}000 steps).}
+  \includegraphics[width=0.74\linewidth]{docs/gpu_block_sweep.pdf}
+  \caption{Single-GPU CUDA throughput (MLUPS) and effective bandwidth $B_{\mathrm{eff}}$ vs.\ block size on A100 MIG \texttt{1g.10gb} ($1600\times 400$).}
   \label{fig:gpu-block}
 \end{figure}
 
 \paragraph{Multi-GPU scaling (1 vs.\ 2 GPUs, CUDA-aware MPI).}
-Table~\ref{tab:mgpu-scaling} and Figures~\ref{fig:gpu-scaling-a100}--\ref{fig:gpu-scaling-mig} compare 1-GPU and 2-GPU execution of \texttt{lbm\_mpi\_cuda.cu} compiled with \texttt{-DCUDA\_AWARE} ($\texttt{block}=128$) on two large grids---$4000\times 1000$ (20{,}000 steps) and $8000\times 2000$ (10{,}000 steps)---across both full NVIDIA A100 80GB PCIe GPUs and MIG \texttt{1g.10gb} slices.
-On one full A100, throughput reaches $9{,}304.2\;\mathrm{MLUPS}$ on $4000\times 1000$ and $9{,}857.5\;\mathrm{MLUPS}$ ($1{,}419.5\;\mathrm{GB/s}$, $73.4\%$ of HBM2e peak) on $8000\times 2000$---roughly $\mathbf{336\times}$ faster than one Xeon 6248R CPU core and $\mathbf{10.2\times}$ faster than a full 48-core CPU node. Scaling to two full A100 GPUs increases aggregate throughput to $14{,}429.2\;\mathrm{MLUPS}$ ($1.55\times$, $77.5\%$ efficiency) on $4000\times 1000$ and $18{,}081.1\;\mathrm{MLUPS}$ ($1.83\times$, $91.7\%$ efficiency, $2{,}603.7\;\mathrm{GB/s}$) on $8000\times 2000$. On MIG \texttt{1g.10gb}, single-slice throughput increases from $886.9\;\mathrm{MLUPS}$ on $1600\times 400$ to $1{,}334.5\;\mathrm{MLUPS}$ on $4000\times 1000$ and $1{,}352.3\;\mathrm{MLUPS}$ ($194.7\;\mathrm{GB/s}$, $80.5\%$ of slice peak) on $8000\times 2000$, while two-slice strong scaling reaches $95.8\%$ efficiency on $4000\times 1000$ and $98.8\%$ efficiency ($2{,}672.9\;\mathrm{MLUPS}$) on $8000\times 2000$.
+Table~\ref{tab:mgpu-scaling} and Figures~\ref{fig:gpu-scaling-a100}--\ref{fig:gpu-scaling-mig} compare 1-GPU and 2-GPU CUDA-aware MPI execution on $4000\times 1000$ and $8000\times 2000$. One full A100 reaches $9{,}858\;\mathrm{MLUPS}$ ($1{,}420\;\mathrm{GB/s}$, $73.4\%$ of peak)---$\sim 336\times$ faster than 1 CPU core and $\sim 10.2\times$ faster than a 48-core node---while two A100s reach $18{,}081\;\mathrm{MLUPS}$ ($1.83\times$, $91.7\%$ efficiency). Two MIG \texttt{1g.10gb} slices achieve $1.92\times$ ($95.8\%$) and $1.98\times$ ($98.8\%$) scaling.
 
 \begin{table}[htbp]
   \centering
-  \caption{Multi-GPU scaling with CUDA-aware MPI (\texttt{lbm\_mpi\_cuda.cu}, $\texttt{block}=128$, mean $\pm$ SD over 3 runs) on full A100 80GB PCIe GPUs and A100 MIG \texttt{1g.10gb} slices.}
+  \caption{Multi-GPU scaling with CUDA-aware MPI (\texttt{lbm\_mpi\_cuda.cu}, $\texttt{block}=128$, mean $\pm$ SD over 3 runs) on full A100 PCIe and MIG \texttt{1g.10gb}.}
   \label{tab:mgpu-scaling}
   \footnotesize
   \setlength{\tabcolsep}{3.5pt}
   \begin{tabular}{llrrrrrrr}
     \toprule
-    Hardware & Grid (Steps) & $P$ & Time (s) & MLUPS & $S(P)$ & $E(P)$ & $B_{\mathrm{eff}}$ & $\eta_{\mathrm{roof}}$ \\
-     & & & & & & & (GB/s) & \\
+    Hardware & Grid (Steps) & $P$ & Time (s) & MLUPS & $S(P)$ & $E(P)$ & $B_{\mathrm{eff}}$ (GB/s) & $\eta_{\mathrm{roof}}$ \\
     \midrule
     A100 PCIe & $4000{\times}1000$ (20k) & 1 & $8.598 \pm 0.015$   & $9{,}304 \pm 15$  & $1.00\times$ & $100.0\%$ & $1{,}340$ & $69.2\%$ \\
     A100 PCIe & $4000{\times}1000$ (20k) & 2 & $5.544 \pm 0.009$   & $14{,}429 \pm 23$ & $1.55\times$ & $77.5\%$  & $2{,}078$ & $53.7\%$ \\
@@ -1232,47 +414,43 @@ On one full A100, throughput reaches $9{,}304.2\;\mathrm{MLUPS}$ on $4000\times 
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.82\linewidth]{docs/gpu_scaling_a100.pdf}
-  \caption{Multi-GPU scaling (1 vs.\ 2 GPUs, CUDA-aware MPI, $\texttt{block}=128$) on full NVIDIA A100 80GB PCIe GPUs for $4000\times 1000$ and $8000\times 2000$ grids.}
+  \includegraphics[width=0.74\linewidth]{docs/gpu_scaling_a100.pdf}
+  \caption{Multi-GPU scaling (1 vs.\ 2 GPUs, CUDA-aware MPI, $\texttt{block}=128$) on full NVIDIA A100 80GB PCIe GPUs.}
   \label{fig:gpu-scaling-a100}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.82\linewidth]{docs/gpu_scaling_mig.pdf}
-  \caption{Multi-GPU scaling (1 vs.\ 2 slices, CUDA-aware MPI, $\texttt{block}=128$) on fractional A100 MIG \texttt{1g.10gb} slices for $4000\times 1000$ and $8000\times 2000$ grids.}
+  \includegraphics[width=0.74\linewidth]{docs/gpu_scaling_mig.pdf}
+  \caption{Multi-GPU scaling (1 vs.\ 2 slices, CUDA-aware MPI, $\texttt{block}=128$) on fractional A100 MIG \texttt{1g.10gb} slices.}
   \label{fig:gpu-scaling-mig}
 \end{figure}
 
 \subsection{Discussion in relation to the theory}
-
-Figures~\ref{fig:roofline-cpu} and~\ref{fig:roofline-gpu} place all measured CPU and GPU results onto the FP64 Roofline models derived in Section~\ref{sec:theory} at the algorithmic arithmetic intensity $I_{\mathrm{FP64}} = 142/144 \approx 0.99\;\mathrm{FLOP/byte}$. Every measured configuration sits deeply inside the memory-bandwidth-bound region, validating the central theoretical prediction.
+Figures~\ref{fig:roofline-cpu} and~\ref{fig:roofline-gpu} map all measurements onto the FP64 Roofline models at $I_{\mathrm{FP64}} = 0.99\;\mathrm{FLOP/byte}$, confirming memory-bandwidth-bound execution across both architectures.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.86\linewidth]{docs/roofline_cpu.pdf}
-  \caption{Algorithmic FP64 Roofline model ($F=142\;\mathrm{FLOPs}$, $B=144\;\mathrm{B}$, $I_{\mathrm{FP64}}=0.99\;\mathrm{FLOP/B}$) for a DelftBlue \texttt{compute-p1} CPU node (2$\times$ Xeon Gold 6248R, 48 cores) with measured $1600\times 400$ LBM performance from $P=1$ to $P=48$ ranks.}
+  \includegraphics[width=0.78\linewidth]{docs/roofline_cpu.pdf}
+  \caption{Algorithmic FP64 Roofline for a DelftBlue \texttt{compute-p1} CPU node (2$\times$ Xeon Gold 6248R, $1600\times 400$, $P=1$--$48$).}
   \label{fig:roofline-cpu}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.86\linewidth]{docs/roofline_gpu.pdf}
-  \caption{Algorithmic FP64 Roofline model ($I_{\mathrm{FP64}}=0.99\;\mathrm{FLOP/B}$) for DelftBlue NVIDIA A100 80GB PCIe and MIG \texttt{1g.10gb} GPUs across grid sizes and GPU counts. Percentages indicate Roofline efficiency $\eta_{\mathrm{roof}}$ relative to the matched hardware ceiling.}
+  \includegraphics[width=0.78\linewidth]{docs/roofline_gpu.pdf}
+  \caption{Algorithmic FP64 Roofline for DelftBlue NVIDIA A100 80GB PCIe and MIG \texttt{1g.10gb} GPUs across grid sizes and GPU counts.}
   \label{fig:roofline-gpu}
 \end{figure}
 
-\paragraph{GPU Roofline utilisation and problem-size dependence.}
-On large grids ($8000\times 2000$), the fused SoA CUDA kernel sustains $1{,}419.5\;\mathrm{GB/s}$ on a full A100 ($73.4\%$ of the $1{,}935\;\mathrm{GB/s}$ datasheet peak) and $194.7\;\mathrm{GB/s}$ on a MIG \texttt{1g.10gb} slice ($80.5\%$ of the $241.9\;\mathrm{GB/s}$ slice peak). Because practical STREAM/copy benchmarks on HBM2e GPUs typically saturate near $78$--$85\%$ of datasheet peak, our single-GPU kernel operates near the practical memory-bandwidth limit. The remaining gap to $100\%$ of theoretical peak is explained by (i)~reading the 1-byte \texttt{solid} mask for each cell and its eight neighbours, (ii)~integer modulo arithmetic \texttt{(x - c\_ex[i] + nx) \% nx} inside the inner loop, (iii)~minor warp divergence around the cylinder boundary, and (iv)~launch and traffic overhead of the separate \texttt{outlet\_kernel}. On the smaller $1600\times 400$ grid on MIG, throughput drops from $80.5\%$ to $52.8\%$ of the Roofline ceiling: with only $6.4\times 10^5$ cells ($\sim 0.72\;\mathrm{ms/step}$), fixed kernel-launch overhead and incomplete SM wave utilisation prevent full HBM2e saturation, confirming the problem-size hypothesis in Section~\ref{sec:theory}.
+\paragraph{GPU Roofline saturation, problem size, and block size.}
+On $8000\times 2000$, our fused SoA CUDA kernel sustains $73.4\%$ of full A100 HBM2e peak ($1{,}420\;\mathrm{GB/s}$) and $80.5\%$ of MIG peak ($195\;\mathrm{GB/s}$), matching typical empirical STREAM/copy ceilings ($\sim 78$--$85\%$). Remaining overhead stems from \texttt{solid}-mask lookups, inner-loop modulo indexing, boundary warp divergence, and the separate \texttt{outlet\_kernel}. On the smaller $1600\times 400$ MIG grid ($0.72\;\mathrm{ms/step}$), fixed launch latency and incomplete SM wave utilisation lower Roofline efficiency to $52.8\%$. The $13$--$23\%$ slowdown at $\texttt{block}=256$ and $512$ arises from register pressure (\texttt{double f[9]} = 18 registers plus temporaries reducing active warps/SM) and row-width quantisation ($N_x=1600$ is not divisible by $512$, wasting $22\%$ of launched threads per row).
 
-\paragraph{Why CUDA block sizes 256 and 512 lose performance.}
-In Figure~\ref{fig:gpu-block}, throughput drops by $13\%$ at $\texttt{block}=256$ and $23\%$ at $\texttt{block}=512$. Two mechanisms explain this behaviour. First, each thread holds nine FP64 populations (\texttt{double f[9]} = 18 32-bit registers) plus coordinates, moments, and temporaries; high per-thread register usage restricts the number of active blocks per SM at large block sizes, reducing warp occupancy and memory-latency hiding. Second, because $N_x=1600$ is not divisible by $256$ or $512$, launching $\lceil 1600/512\rceil = 4$ blocks per row allocates $2{,}048$ threads per row so $22\%$ of threads exit immediately (\texttt{if (x >= nx) return}), wasting SM scheduling slots. Block sizes $64$ and $128$ both divide $1600$ evenly and maintain higher occupancy.
+\paragraph{CPU Roofline ceiling and write-allocate traffic.}
+At $1600\times 400$, the double-buffered working set ($92.2\;\mathrm{MB}$) exceeds the $71.5\;\mathrm{MB}$ node L3 cache, forcing DRAM streaming. Single-core performance ($4.2\;\mathrm{GB/s}$) cannot saturate 12 DDR4 channels and AoS+modulo inhibits AVX-512 vectorisation; scaling stays above $89\%$ through $P=16$ before NUMA/DRAM saturation reduces efficiency to $68.7\%$ at $P=48$ ($139.1\;\mathrm{GB/s}$ algorithmic, $52.7\%$ of $264\;\mathrm{GB/s}$). Accounting for CPU cache \emph{write-allocate} (adding $72\;\mathrm{B/update}$ on writes to $B$, so $216\;\mathrm{B/update}$ physical traffic) implies $\sim 209\;\mathrm{GB/s}$ physical DRAM traffic---close to empirical STREAM Triad on dual Xeon 6248R---while shrinking slabs ($n_{y,\mathrm{loc}}\approx 8.3$ rows at $P=48$) amplify full-row MPI halo overhead.
 
-\paragraph{CPU Roofline ceiling, write-allocate traffic, and scaling roll-off.}
-On \texttt{compute-p1}, the $1600\times 400$ double-buffered FP64 grid occupies $92.2\;\mathrm{MB}$, exceeding the $71.5\;\mathrm{MB}$ combined L3 cache of the two Xeon 6248R sockets, so the workload streams from main DRAM. At $P=1$, a single core achieves only $4.22\;\mathrm{GB/s}$ ($1.6\%$ of node peak) because one core cannot saturate 12 DDR4 memory channels and the AoS pull loop with modulo indexing inhibits AVX-512 vectorisation. As ranks increase to $P=16$, scaling remains strong ($89.1\%$ efficiency) because aggregate memory-controller utilisation grows nearly linearly. Beyond $P=16$ (crossing into both sockets and all four NUMA domains), efficiency falls to $74.5\%$ at $P=32$ and $68.7\%$ at $P=48$, reaching $139.1\;\mathrm{GB/s}$ algorithmic bandwidth ($52.7\%$ of the $264\;\mathrm{GB/s}$ ideal node ceiling). Crucially, standard CPU cache hierarchies perform \emph{write-allocate} (Read-For-Ownership) when writing $B$, transferring an extra $72\;\mathrm{B/update}$ from DRAM ($216\;\mathrm{B/update}$ physical traffic instead of $144\;\mathrm{B/update}$). Accounting for write-allocate implies $\sim 209\;\mathrm{GB/s}$ of physical DRAM traffic at $P=48$---roughly $80\%$ of the node's vendor load bandwidth and close to typical STREAM Triad throughput on dual Xeon 6248R nodes. In addition, full-row MPI halo exchange ($72 N_x\;\mathrm{B}$) grows increasingly costly at $P=48$, where each rank owns only $8$--$9$ rows ($n_{y,\mathrm{loc}} \approx 8.3$).
-
-\paragraph{Multi-GPU scaling and the communication-to-computation ratio.}
-Comparing full A100 GPUs against MIG \texttt{1g.10gb} slices on the exact same grids provides a clean empirical test of our communication model ($V_{\mathrm{send}}/N_{\mathrm{loc}} = 6bP/N_y$, Section~\ref{sec:theory}). On $4000\times 1000$, one step on a full A100 takes only $0.430\;\mathrm{ms}$; splitting across two A100s reduces ideal compute time to $0.215\;\mathrm{ms/step}$, whereas measured time is $0.277\;\mathrm{ms/step}$---implying $\sim 0.062\;\mathrm{ms/step}$ ($62\;\mu\mathrm{s}$) of non-overlapped halo pack, \texttt{cudaDeviceSynchronize}, two \texttt{MPI\_Sendrecv} calls ($96\;\mathrm{kB}$ each), and unpack overhead, which limits 2-GPU efficiency to $77.5\%$. Doubling both dimensions to $8000\times 2000$ quadruples compute time per step ($1.623\;\mathrm{ms}$ on 1 GPU) while only doubling halo payload ($192\;\mathrm{kB}$), reducing the relative communication penalty so 2-GPU efficiency jumps to $91.7\%$ (measured overhead $\sim 73\;\mu\mathrm{s/step}$). On MIG \texttt{1g.10gb}, compute time per step is $\sim 7\times$ longer ($3.00\;\mathrm{ms}$ on $4000\times 1000$ and $11.83\;\mathrm{ms}$ on $8000\times 2000$), so the same sub-$100\;\mu\mathrm{s}$ halo cost becomes negligible and 2-slice efficiency reaches $95.8\%$ and $98.8\%$. This directly explains why communication--computation overlap (Algorithm~\ref{alg:lbm-overlap}) is most valuable on fast full A100 GPUs at moderate grid sizes or higher GPU counts ($P \ge 4$).
+\paragraph{Multi-GPU scaling and communication-to-computation balance.}
+Comparing full A100s against MIG slices directly validates $V_{\mathrm{send}}/N_{\mathrm{loc}} = 6bP/N_y$. On $4000\times 1000$, one full A100 step takes $0.430\;\mathrm{ms}$; 2-GPU ideal compute is $0.215\;\mathrm{ms}$ vs.\ $0.277\;\mathrm{ms}$ measured, exposing $\sim 62\;\mu\mathrm{s/step}$ of non-overlapped halo pack, \texttt{cudaDeviceSynchronize}, $96\;\mathrm{kB}$ \texttt{MPI\_Sendrecv}, and unpack ($77.5\%$ efficiency). Doubling both axes to $8000\times 2000$ quadruples compute ($1.623\;\mathrm{ms}$ on 1 GPU) while only doubling halo size ($192\;\mathrm{kB}$, $\sim 73\;\mu\mathrm{s/step}$ overhead), lifting efficiency to $91.7\%$. On MIG, steps take $7\times$ longer ($3.00$--$11.83\;\mathrm{ms}$), amortising the same sub-$100\;\mu\mathrm{s}$ halo cost to $1$--$4\%$ ($95.8$--$98.8\%$ efficiency). This confirms that dual-stream overlap (Algorithm~\ref{alg:lbm-overlap}) pays off primarily on fast full A100s at moderate grids or $P \ge 4$.
 
 \clearpage
 \section{Conclusions and reflection}
@@ -1280,18 +458,18 @@ Comparing full A100 GPUs against MIG \texttt{1g.10gb} slices on the exact same g
 
 \paragraph{Answers to the research questions.}
 \begin{enumerate}
-    \item \emph{Numerical agreement (RQ1):} All parallel CPU MPI ($P=1$--$48$), single-GPU CUDA ($\texttt{block}=32$--$512$), and multi-GPU MPI+CUDA ($P=1,2$) solvers reproduce identical physics and boundary handling, with total fluid mass agreeing to all six printed decimal places on $1600\times 400$ and $4000\times 1000$, and to relative precision $6.3\times 10^{-14}$ on $8000\times 2000$. Qualitative inspection on $800\times 200$ confirms physically plausible cylinder wake formation.
-    \item \emph{Problem-size and resource dependence (RQ2):} Throughput grows strongly with grid size on GPUs until memory bandwidth saturates (on MIG \texttt{1g.10gb}, from $887\;\mathrm{MLUPS}$ at $1600\times 400$ to $1{,}352\;\mathrm{MLUPS}$ at $8000\times 2000$; on full A100, from $9{,}304$ to $9{,}858\;\mathrm{MLUPS}$). Across architectures, one full A100 outperforms one Xeon 6248R core by $\sim 336\times$ and a full 48-core CPU node by $\sim 10.2\times$.
-    \item \emph{Scaling behaviour (RQ3):} On a 48-core CPU node ($1600\times 400$), MPI achieves $32.97\times$ strong-scaling speedup ($68.7\%$ efficiency, $966\;\mathrm{MLUPS}$). On two full A100 GPUs with CUDA-aware MPI, strong-scaling efficiency rises from $77.5\%$ on $4000\times 1000$ ($14{,}429\;\mathrm{MLUPS}$) to $91.7\%$ on $8000\times 2000$ ($18{,}081\;\mathrm{MLUPS}$), and reaches $95.8$--$98.8\%$ on two MIG \texttt{1g.10gb} slices. Weak scaling was modelled theoretically and remains to be measured experimentally.
-    \item \emph{Theoretical explanation (RQ4):} The FP64 Roofline model ($I_{\mathrm{FP64}} \approx 0.99\;\mathrm{FLOP/B}$) accurately explains both absolute throughput and cross-platform ratios: full A100 reaches $73.4\%$ of datasheet HBM2e peak, MIG reaches $80.5\%$, and 48 CPU cores reach $52.7\%$ of vendor load peak ($\sim 80\%$ when accounting for write-allocate DRAM traffic). The slab communication-to-computation ratio $6bP/N_y$ quantitatively explains the $77.5\% \to 91.7\%$ efficiency jump on full A100s and the $96$--$99\%$ efficiency on MIG slices.
-    \item \emph{Effect of optimisations (RQ5):} Kernel fusion (halving traffic to $144\;\mathrm{B/update}$), SoA coalescing, block-size tuning ($\texttt{block}=64$--$128$ avoiding $23\%$ loss at $512$), and selective 3-population halos enable near-Roofline GPU performance. Dedicated ablation benchmarks for AoS vs.\ SoA (\texttt{lbm\_mpi\_cuda\_modular}), CUDA-aware vs.\ host-staged MPI, and dual-stream overlap (Algorithm~\ref{alg:lbm-overlap}) remain next steps.
+    \item \emph{Numerical agreement (RQ1):} CPU MPI ($P=1$--$48$), 1-GPU CUDA ($\texttt{block}=32$--$512$), and 2-GPU MPI+CUDA solvers preserve identical physics, matching global fluid mass to six printed decimals on $1600\times 400$ and $4000\times 1000$ and to relative error $6.3\times 10^{-14}$ on $8000\times 2000$, with qualitatively verified cylinder wake formation.
+    \item \emph{Problem-size and resource dependence (RQ2):} GPU throughput grows with domain size until HBM2e saturates (MIG: $887 \to 1{,}352\;\mathrm{MLUPS}$; full A100: $9{,}304 \to 9{,}858\;\mathrm{MLUPS}$). One full A100 outperforms one Xeon 6248R core by $\sim 336\times$ and a 48-core CPU node by $\sim 10.2\times$.
+    \item \emph{Scaling behaviour (RQ3):} CPU MPI reaches $32.97\times$ strong-scaling speedup ($68.7\%$ efficiency, $966\;\mathrm{MLUPS}$) on 48 cores. Two full A100s scale at $77.5\%$ ($4000\times 1000$) to $91.7\%$ ($8000\times 2000$, $18{,}081\;\mathrm{MLUPS}$); two MIG slices reach $95.8$--$98.8\%$. Weak scaling was analysed theoretically and remains to be measured.
+    \item \emph{Theoretical explanation (RQ4):} The FP64 Roofline model ($I_{\mathrm{FP64}} \approx 0.99\;\mathrm{FLOP/B}$) explains both absolute throughput ($73.4\%$ A100 peak, $80.5\%$ MIG peak, $52.7\%$ CPU node peak / $\sim 80\%$ with write-allocate) and cross-platform ratios, while $6bP/N_y$ quantitatively explains full-A100 vs.\ MIG strong-scaling efficiencies.
+    \item \emph{Effect of optimisations (RQ5):} Kernel fusion (halving traffic to $144\;\mathrm{B/update}$), SoA coalescing, block-size tuning (avoiding $23\%$ degradation at $\texttt{block}=512$), and selective 3-population halos drive near-Roofline GPU utilisation.
 \end{enumerate}
 
 \paragraph{Limitations and future work.}
-Our Roofline plots currently use source-level algorithmic intensity ($I_{\mathrm{FP64}}=0.99\;\mathrm{FLOP/B}$) and documented hardware peaks rather than empirical hardware-counter measurements. Valuable follow-up experiments on DelftBlue include: (i)~profiling \texttt{lbm\_step} with NVIDIA Nsight Compute (\texttt{ncu}) and running STREAM/\texttt{cudaMemcpy} bandwidth microbenchmarks to construct an empirical Roofline; (ii)~exporting full $(u_x, u_y, \rho)$ fields to report pointwise $\epsilon_{2,u}$ and $\epsilon_{\infty,u}$ against the $P=1$ reference; (iii)~benchmarking \texttt{soa} vs.\ \texttt{aos} (\texttt{lbm\_mpi\_cuda\_modular}) and \texttt{-DCUDA\_AWARE} vs.\ host-staged MPI; (iv)~running 4-GPU strong scaling and weak scaling ($N_y \propto P$) on \texttt{gpu-a100}; and (v)~implementing and benchmarking the dual-stream overlap scheme in Algorithm~\ref{alg:lbm-overlap}.
+Our Roofline plots rely on source-level algorithmic intensity and documented peaks rather than hardware counters. Priority follow-up benchmarks on DelftBlue are: (i)~NVIDIA Nsight Compute (\texttt{ncu}) profiling plus STREAM/\texttt{cudaMemcpy} microbenchmarks for an empirical Roofline; (ii)~exporting full $(u_x, u_y, \rho)$ fields to report $\epsilon_{2,u}, \epsilon_{\infty,u}$; (iii)~ablation runs comparing \texttt{soa} vs.\ \texttt{aos} (\texttt{lbm\_mpi\_cuda\_modular}) and \texttt{-DCUDA\_AWARE} vs.\ host-staged MPI; (iv)~4-GPU strong scaling and weak scaling ($N_y \propto P$) on \texttt{gpu-a100}; and (v)~implementing and timing the dual-stream overlap scheme in Algorithm~\ref{alg:lbm-overlap}.
 
 \paragraph{Reflection.}
-Implementing LBM across CPU MPI, single-GPU CUDA, and multi-GPU MPI+CUDA highlighted that HPC performance is governed far more by data movement than by floating-point arithmetic. Designing around memory bandwidth first---fusing streaming with collision, aligning warps with SoA, and shrinking halo messages to three populations---delivered $>73\%$ of A100 HBM2e peak without complex low-level assembly. Equally important was verifying hardware allocation details: distinguishing whole A100 GPUs from fractional MIG \texttt{1g.10gb} slices turned an apparent $7\times$ throughput anomaly into a textbook demonstration of both Roofline scaling and communication-to-computation balance.
+Porting D2Q9 LBM across CPU MPI, single-GPU CUDA, and multi-GPU MPI+CUDA demonstrated that memory movement dominates scientific stencil performance. Designing around memory bandwidth first---kernel fusion, SoA coalescing, and minimal 3-population halos---achieved $>73\%$ of A100 HBM2e peak with clean, maintainable code. Equally valuable was auditing hardware allocations: separating full A100 GPUs from fractional MIG \texttt{1g.10gb} slices turned a $7\times$ discrepancy into a clear confirmation of both Roofline and communication-to-computation scaling.
 
 \clearpage
 \bibliographystyle{plainnat}
@@ -1468,9 +646,9 @@ The complete source files are submitted in the companion code archive and can be
 % \clearpage
 % \lstinputlisting[style=cstyle,caption={\texttt{2A\_one\_GPU/lbm\_cuda\_1gpu.cu}}]{2A_one_GPU/lbm_cuda_1gpu.cu}
 % \clearpage
-% \lstinputlisting[style=cstyle,caption={\texttt{2B2\_cuda\_aware\_MPI/lbm\_mpi\_cuda.cu}}]{2B2_cuda_aware_MPI/lbm_mpi_cuda.cu}
+% \lstinputlisting[style=cstyle,caption={\texttt{2B2\_cuda\_aware\_MPI/lbm\_mpi\_cuda.cu}}]{2B2_cuda\_aware\_MPI/lbm\_mpi\_cuda.cu}
 % \clearpage
-% \lstinputlisting[style=cstyle,caption={\texttt{2B3\_aos\_soa/lbm\_mpi\_cuda\_modular}}]{2B3_aos_soa/lbm_mpi_cuda_modular}
+% \lstinputlisting[style=cstyle,caption={\texttt{2B3\_aos\_soa/lbm\_mpi\_cuda\_modular}}]{2B3_aos\_soa/lbm\_mpi\_cuda\_modular}
 % \clearpage
 % \lstinputlisting[style=cstyle,language=Python,caption={\texttt{plot\_velocity.py}}]{plot_velocity.py}
 
