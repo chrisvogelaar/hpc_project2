@@ -1,0 +1,68 @@
+\documentclass[tikz,border=4pt]{standalone}
+\usetikzlibrary{arrows.meta,decorations.pathreplacing}
+% Colour-blind-safe palette: one colour per queue
+\definecolor{scomp}{RGB}{120,170,220}   % s_comp  : computation
+\definecolor{shalo}{RGB}{240,165,90}    % s_halo  : pack / unpack
+\definecolor{shost}{RGB}{190,190,190}   % host    : MPI
+\begin{document}
+\begin{tikzpicture}[x=1.35cm, y=1cm, font=\small,
+    blk/.style={draw=black!60, rounded corners=1.5pt, minimum height=0.62cm,
+                inner sep=0pt, align=center, font=\footnotesize},
+    lane/.style={black!15, line width=0.4pt}]
+
+% ------------------------------------------------------------------ helpers
+% \task{x0}{x1}{y}{colour}{label}
+\newcommand{\task}[5]{%
+  \node[blk, fill=#4, minimum width=(#2-#1)*1.35cm, anchor=west] at (#1,#3) {#5};}
+% \lanes{y_top}{title}
+\newcommand{\lanes}[2]{%
+  \node[anchor=west, font=\bfseries] at (-2.3,#1+0.75) {#2};
+  \foreach \yy/\nm in {#1/host (MPI), #1-0.8/$s_{\mathrm{halo}}$, #1-1.6/$s_{\mathrm{comp}}$}{
+    \draw[lane] (0,\yy) -- (9.3,\yy);
+    \node[anchor=east] at (-0.15,\yy) {\nm};}}
+
+% ================================================================ no overlap
+\lanes{5.2}{Without overlap \normalfont(one stream: everything in sequence)}
+\task{0.0}{0.5}{4.4}{shalo}{pack}
+\task{0.5}{3.0}{5.2}{shost}{MPI\_Sendrecv $\times 2$}
+\task{3.0}{3.5}{4.4}{shalo}{unp.}
+\task{3.5}{8.5}{3.6}{scomp}{LBMStep: all rows}
+\task{8.5}{8.8}{3.6}{scomp}{}
+\draw[densely dashed] (8.8,5.6) -- (8.8,3.15);
+\node[anchor=west] at (8.85,3.15) {end};
+
+% ================================================================= overlap
+\lanes{1.6}{With overlap}
+\task{0.0}{0.5}{0.8}{shalo}{pack}
+\task{0.1}{4.6}{0.0}{scomp}{LBMStep: interior rows}
+\task{0.5}{3.0}{1.6}{shost}{Irecv/Isend + Waitall}
+\task{3.0}{3.5}{0.8}{shalo}{unp.}
+\task{4.6}{5.0}{0.0}{scomp}{\scriptsize edge}
+\task{5.0}{5.3}{0.0}{scomp}{}
+\draw[densely dashed] (5.3,2.0) -- (5.3,-0.45);
+\node[anchor=west] at (5.35,-0.45) {end};
+
+% dependency: edge rows wait for unpack (event)
+\draw[-{Stealth[length=2mm]}, black!70, thick] (3.5,0.8) .. controls (4.1,0.8) .. (4.75,0.33);
+
+% saved time
+\draw[decorate, decoration={brace, amplitude=4pt, mirror}, thick]
+      (5.3,-0.8) -- (8.8,-0.8) node[midway, below=5pt] {time saved};
+\draw[densely dotted, black!50] (8.8,3.15) -- (8.8,-0.8);
+
+% time axis
+\draw[-{Stealth}] (0,-1.75) -- (9.4,-1.75) node[right] {time};
+
+% legend
+\begin{scope}[shift={(0,-2.45)}]
+  \node[blk, fill=scomp, minimum width=0.5cm] at (0.25,0) {};
+  \node[anchor=west] at (0.6,0) {computation ($s_{\mathrm{comp}}$)};
+  \node[blk, fill=shalo, minimum width=0.5cm] at (3.55,0) {};
+  \node[anchor=west] at (3.9,0) {pack / unpack ($s_{\mathrm{halo}}$)};
+  \node[blk, fill=shost, minimum width=0.5cm] at (6.85,0) {};
+  \node[anchor=west] at (7.2,0) {MPI (host)};
+\end{scope}
+\node[anchor=west, font=\footnotesize, black!60] at (0,-3.05)
+  {Unlabelled small block: outlet.\quad Arrow: edge rows wait for unpack (CUDA event). Durations illustrative.};
+\end{tikzpicture}
+\end{document}

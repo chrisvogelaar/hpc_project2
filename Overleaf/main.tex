@@ -1,0 +1,1242 @@
+\documentclass[11pt,a4paper]{article}
+
+% WI4049TU final project report template.
+% The main report is limited to 15 pages; references and the source-code appendix
+% are excluded from that limit. Keep the submitted implementation reproducible.
+\usepackage[english]{babel}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[a4paper,margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{siunitx}
+\usepackage{xcolor}
+\usepackage{listings}
+\usepackage[numbers,square,sort&compress]{natbib}
+\usepackage[colorlinks=true,allcolors=blue]{hyperref}
+\usepackage{microtype}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\newcommand{\mpi}[1]{\texttt{#1}}   % short way to typeset MPI calls
+\usepackage{xcolor}
+\usepackage{amsmath}   % for \text, if you don't have it already
+\definecolor{mpihl}{RGB}{255,236,140}
+\newcommand{\HL}[1]{\setlength{\fboxsep}{1pt}\colorbox{mpihl}{\strut #1}}
+\definecolor{darkhl}{RGB}{150,25,25}
+\newcommand{\HLD}[1]{\setlength{\fboxsep}{1pt}\colorbox{darkhl}{\color{white}\strut #1}}
+
+\definecolor{draftgray}{gray}{0.38}
+\newcommand{\draftprompt}[1]{\par\smallskip\noindent{\color{draftgray}\emph{Draft prompt: #1}}\par\smallskip}
+\definecolor{gpuhl}{RGB}{255,190,190}
+\newcommand{\HLR}[1]{\setlength{\fboxsep}{1pt}\colorbox{gpuhl}{\strut #1}}
+\definecolor{ovlhl}{RGB}{190,235,190}
+\newcommand{\HLG}[1]{\setlength{\fboxsep}{1pt}\colorbox{ovlhl}{\strut #1}}
+
+\lstdefinestyle{cstyle}{
+  language=C,
+  basicstyle=\ttfamily\small,
+  numbers=left,
+  numberstyle=\tiny\color{draftgray},
+  frame=single,
+  breaklines=true,
+  showstringspaces=false,
+  tabsize=2
+}
+
+\title{High-Performance Lattice Boltzmann Simulation of Two-Dimensional Flow\\[0.4em]
+\large WI4049TU Final Project}
+\author{Duke Bouwer \and Chris Vogelaar}
+\date{\today}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+\draftprompt{Summarise the problem, the solver and parallel approach, the main performance result, and the main conclusion. Write this after the experiments are complete.}
+\end{abstract}
+
+\section{Introduction and motivation}
+The project is based on the D2Q9 lattice Boltzmann study of two-dimensional turbulence by Dapena-Garc{\'i}a and P{\'e}rez-Mu{\~n}uzuri \citep{DapenaGarcia2026}. The project objective and research questions are stated below.
+
+The lattice Boltzmann method (LBM) models fluid motion by evolving distribution functions associated with a finite set of discrete velocities on a regular lattice. At each time step, a local collision operation relaxes the distributions towards equilibrium, followed by a streaming operation that moves them between neighbouring lattice sites. Macroscopic quantities such as density and velocity are recovered from moments of the distributions. This repeated, local update pattern exposes many similar operations that can be performed concurrently. For a domain with $N_xN_y$ lattice sites advanced for $N_t$ time steps, the solver repeatedly processes the lattice and moves substantial amounts of distribution data. LBM is therefore a useful workload for studying parallel computation and memory performance on DelftBlue.
+
+The two-dimensional flow problem considered here is a channel containing an array of fixed circular obstacles. As fluid passes the disks, flow separation produces alternating vortices in their wakes. Further downstream, these wakes interact and form more complex turbulent structures. This configuration makes the solver useful for studying both the numerical behaviour of a fluid model and the cost of repeatedly updating a large spatial domain.
+
+\paragraph{Project objective.} The objective is to implement a sequential C reference solver and a CUDA-parallel version of the selected LBM setup, verify their numerical agreement, and assess their performance on DelftBlue. The experiments will compare runtime and throughput for multiple lattice sizes, then relate the measured behaviour to the expected computational and memory costs.
+
+\paragraph{Research questions.}
+
+\begin{enumerate}
+    \item To what extent do the parallel CPU and GPU
+    implementations reproduce the numerical results
+    of the sequential reference solver?
+
+    \item How do runtime and lattice update throughput
+    depend on the problem size and the number of
+    computational resources?
+
+    \item What strong- and weak-scaling behaviour
+    can be achieved using multi-core CPUs and
+    multiple GPUs?
+
+    \item To what extent can the observed performance
+    be explained by theoretical computational,
+    memory-bandwidth and communication bounds?
+
+    \item How do memory layout, kernel fusion,
+    domain decomposition and communication-computation
+    overlap affect the performance of the solver?
+\end{enumerate}
+
+\subsection{Project objectives and scope}
+
+This project studies two-dimensional flow through a channel containing an array of fixed circular obstacles, following the reference study described in the introduction. The physical model is a force-free D2Q9 lattice Boltzmann method with BGK collision and the Smagorinsky eddy-viscosity closure described in the model section.
+
+The project objective is to implement a sequential C solver as a reference, a parallel CPU solver using MPI and OpenMP, and a CUDA solver for one GPU. The implementations will be compared for numerical agreement under matching model parameters and boundary conditions. Their runtime and throughput will be measured for multiple lattice sizes on DelftBlue. Performance improvements are treated as experimental questions rather than assumed outcomes.
+
+The definite implementation deliverables are:
+\begin{itemize}
+    \item a sequential C reference solver;
+    \item a parallel CPU solver using MPI and OpenMP;
+    \item a CUDA solver using one GPU.
+\end{itemize}
+
+The current parallelisation plan also lists the following possible extensions:
+\begin{itemize}
+    \item MPI + CUDA across multiple GPUs on one node;
+    \item MPI + CUDA across multiple nodes.
+\end{itemize}
+Their status as required deliverables or stretch goals has not yet been established.
+
+The sequential, parallel CPU, and single-GPU implementations are separate core versions. The MPI + CUDA extensions, if included, will use MPI for communication between subdomains and CUDA for computation on each GPU. They are therefore hybrid distributed-memory and GPU implementations. The statement that CPU and GPU parallelisation will not be combined should be clarified, since it conflicts with these planned extensions.
+
+% TODO (team): Classify MPI + CUDA on one node and MPI + CUDA across multiple
+% nodes as required deliverables or stretch goals.
+% TODO (team): Confirm whether the Smagorinsky closure is implemented in all
+% definite deliverables, and whether a constant-relaxation baseline is included.
+% TODO (team): Clarify whether the restriction on combining CPU and GPU
+% parallelisation applies only to the core versions or also to the extensions.
+% TODO (team): State explicit exclusions. The current draft does not specify any.
+\subsection{Team contributions}
+\draftprompt{Describe each team member's individual contribution, including implementation, verification, theoretical analysis, experiments, and report writing.}
+
+\section{Model and sequential algorithm}
+\subsection{Lattice Boltzmann model}
+The implementation follows the force-free D2Q9 lattice Boltzmann formulation described by Dapena-Garc{\'i}a and P{\'e}rez-Mu{\~n}uzuri \citep{DapenaGarcia2026}. The lattice has nine discrete velocities: one rest population, four axial directions, and four diagonals. We use the index convention in Table~\ref{tab:d2q9}; the opposite-direction map is needed to implement bounce-back consistently.
+
+\begin{table}[htbp]
+  \centering
+  \caption{D2Q9 velocity vectors, weights, and opposite directions in lattice units.}
+  \label{tab:d2q9}
+  \begin{tabular}{c|c|c|c}
+    \toprule
+    $i$ & $\mathbf{c}_i=(c_{ix},c_{iy})$ & $w_i$ & opposite $\bar{i}$ \\
+    \midrule
+    0 & $(0,0)$   & $4/9$  & 0 \\
+    1 & $(0,-1)$  & $1/9$  & 2 \\
+    2 & $(0,1)$   & $1/9$  & 1 \\
+    3 & $(-1,0)$  & $1/9$  & 6 \\
+    4 & $(-1,-1)$ & $1/36$ & 8 \\
+    5 & $(-1,1)$  & $1/36$ & 7 \\
+    6 & $(1,0)$   & $1/9$  & 3 \\
+    7 & $(1,-1)$  & $1/36$ & 5 \\
+    8 & $(1,1)$   & $1/36$ & 4 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+At each lattice node $\mathbf{x}$ and time $t$, $f_i(\mathbf{x},t)$ is the population (particle distribution) moving in direction $i$. In lattice units, $\Delta x=\Delta t=1$ and the lattice speed of sound satisfies $c_s^2=1/3$. The density and momentum are the zeroth and first moments of these populations:
+\begin{align}
+  \rho(\mathbf{x},t) &= \sum_{i=0}^{8} f_i(\mathbf{x},t), \\
+  \rho\mathbf{u}(\mathbf{x},t) &= \sum_{i=0}^{8}\mathbf{c}_i f_i(\mathbf{x},t).
+\end{align}
+The equilibrium populations use the second-order isothermal Maxwellian approximation,
+\begin{equation}
+  f_i^{\mathrm{eq}} = w_i\rho\left[1+\frac{\mathbf{c}_i\cdot\mathbf{u}}{c_s^2}
+  +\frac{(\mathbf{c}_i\cdot\mathbf{u})^2}{2c_s^4}
+  -\frac{\mathbf{u}\cdot\mathbf{u}}{2c_s^2}\right].
+\end{equation}
+
+Collision is local: each node relaxes its nine populations toward equilibrium using the single-relaxation-time BGK rule,
+\begin{equation}
+  f_i^*(\mathbf{x},t)=f_i(\mathbf{x},t)-\frac{1}{\tau_{\mathrm{eff}}}
+  \left[f_i(\mathbf{x},t)-f_i^{\mathrm{eq}}(\mathbf{x},t)\right].
+\end{equation}
+For the turbulent-flow closure used in the reference study, $\tau_{\mathrm{eff}}$ includes the Smagorinsky eddy viscosity: $\tau_{\mathrm{eff}}=3(\nu+\nu_T)+1/2$, where $\nu$ is the molecular kinematic viscosity and $\nu_T=C_s^2\sqrt{2\sum_{i,j}S_{ij}S_{ij}}$ is computed from the local strain-rate tensor; the paper uses $C_s=0.1$. Setting $\nu_T=0$ recovers the constant-$\tau$ BGK baseline. The relation between relaxation time and kinematic viscosity is the D2Q9 result $\nu=c_s^2(\tau-1/2)$ in lattice units.
+
+After collision, streaming shifts each post-collision population along its velocity link,
+\begin{equation}
+  f_i(\mathbf{x}+\mathbf{c}_i,t+1)=f_i^*(\mathbf{x},t).
+\end{equation}
+Thus collision reads and updates data at one node, while streaming transfers data to a neighbouring node. At solid channel walls and disk surfaces, halfway bounce-back reverses the population into direction $\bar{i}$, enforcing no slip. The reference uses Zou--He reconstruction for the prescribed-velocity inlet and pressure (density) outlet. These choices reproduce the paper's D2Q9, BGK-based, force-free solver and its obstacle/channel treatment; the CPU and CUDA versions must use the same velocity ordering, relaxation parameters, and boundary rules for a meaningful comparison. 
+
+\subsection{Sequential reference implementation}
+\draftprompt{Explain the CPU data structures and the order of operations in one time step. Include initialization and boundary handling so a reader could reproduce the baseline.}
+
+\subsection{Correctness checks}
+
+The correctness of the sequential solver should be
+established independently of its computational
+performance.
+
+The following properties provide verification
+criteria for the numerical implementation.
+
+\paragraph{Conservation during collision.}
+
+For the force-free BGK collision operator, local
+mass and momentum are conserved:
+\begin{align}
+    \sum_{i=0}^{8} f_i^*
+        &= \sum_{i=0}^{8} f_i, \\
+    \sum_{i=0}^{8} \mathbf{c}_i f_i^*
+        &= \sum_{i=0}^{8} \mathbf{c}_i f_i.
+\end{align}
+
+These identities follow from the corresponding
+moments of the equilibrium distributions and
+provide a direct verification of the collision
+implementation.
+
+For the complete domain, mass conservation must
+account for fluxes through the inlet and outlet.
+The total mass is not necessarily constant in
+a channel with open boundary conditions.
+
+\paragraph{Physical consistency.}
+
+The density and velocity fields should remain
+finite throughout the simulation. The treatment
+of solid walls and obstacles should be consistent
+with the prescribed no-slip boundary conditions.
+
+The numerical solution should exhibit physically
+plausible wake formation downstream of the
+obstacles for the selected flow parameters.
+
+Visual agreement with the reference study provides
+a qualitative consistency check, but does not
+constitute quantitative verification of the
+numerical solution.
+
+\paragraph{Dimensionless parameters.}
+
+The flow regime is characterised by the Reynolds
+number
+\begin{equation}
+    \mathrm{Re}
+    =
+    \frac{U_{\mathrm{ref}}L_{\mathrm{ref}}}{\nu},
+\end{equation}
+where $U_{\mathrm{ref}}$ and $L_{\mathrm{ref}}$
+denote the characteristic velocity and length.
+
+For the obstacle flow considered here, the
+inlet velocity and obstacle diameter provide
+natural characteristic scales, subject to the
+definitions used in the implementation.
+
+The Mach number is defined as
+\begin{equation}
+    \mathrm{Ma}
+    =
+    \frac{U_{\mathrm{ref}}}{c_s},
+    \qquad
+    c_s=\frac{1}{\sqrt{3}}.
+\end{equation}
+
+The isothermal LBM formulation approximates
+weakly compressible flow. A sufficiently low
+Mach number is therefore desirable when
+modelling approximately incompressible flow.
+
+% TODO: Insert the actual characteristic velocity,
+% obstacle diameter, Reynolds number, relaxation
+% parameter and maximum Mach number.
+
+% TODO: Report which correctness checks were actually
+% performed and include their numerical results.
+
+\section{Parallel implementation}
+\subsection{Parallelisation strategy}
+We will paralellize over CPUs or GPUs and compare the time savings. We will not use both CPU and GPU paralellization at the same time, as we do not expect any significant time savings that could have been achieved by GPU paralellization only. The project is structured as follows:
+\begin{itemize}
+    \item Part A1: one CPU. 
+    \item Part A2: MPI + OpenMP (parallization across CPUs). 
+    \item Part B1: CUDA (one GPU)
+    \item Part B2: MPI + CUDA (multiple GPUs across one node)
+    % Heb je voor een cpu en meerder gpu's MPI nodig?
+    \item Part B3: MPI + CUDA (multiple GPUs across multiple nodes)
+\end{itemize}
+
+In part B, we will aim to improve runtime by incorporating the following:
+\begin{enumerate}
+    \item Using SoA instead of Aos. (WHY?)
+    \item Overlap communitcation with computation. This is analogous to the MPI integrate assignment.
+    \item Keeping the data on the GPU using CUDA-aware MPI.
+    \item Rank decomposition (first we split the lattice in slabs, then in 2D blocks)
+\end{enumerate}
+We will use the following strategies for the initial GPU paralellization
+\begin{itemize}
+    \item Pull strategy: we read from neighbor cells and only write to our own. This is computationally more efficient (on GPU's in general) than the push strategy, where you first collide and then write to all neighbors.
+    \item  Sending as little data as possible. We will only let the boundary cells send data, and we will gather the data in a single message, as this saves on latency costs.
+    \item Double buffering: we'll use double buffering. We create two instances of the entire array, call them A and B. In one time step, the GPU reads from A and writes to B. When every cell is finished, the pointers to A and B switch. This comes at the cost of an entire extra array, but for 2D arrays this should not be a problem.
+    \item Fused Kernel: we write to memory twice. In each cell, for one cell, we: read from neighbours in A (9 reads) -> collide -> write to neighbours in B (9 writes) 
+\end{itemize}
+
+\subsection{Implementation details}
+\draftprompt{Document the memory layout, collision/streaming organisation, boundary handling, launch or process configuration, and any synchronisation or communication. Explain differences from the CPU reference.}
+
+\subsection{Verification of the parallel solver}
+
+The parallel implementations are verified against
+the sequential reference using identical initial
+conditions, physical parameters, boundary conditions
+and numbers of time steps.
+
+Let $\mathbf{u}_{\mathrm{ref}}$ denote the velocity
+field obtained from the sequential solver and
+$\mathbf{u}_{P}$ the corresponding field obtained
+from a parallel implementation.
+
+The relative discrete $L^2$ error is defined as
+\begin{equation}
+    \epsilon_{2,u}
+    =
+    \frac{
+        \left(
+            \sum_{\mathbf{x}\in\Omega_f}
+            \left\|
+                \mathbf{u}_{P}(\mathbf{x})
+                -
+                \mathbf{u}_{\mathrm{ref}}(\mathbf{x})
+            \right\|_2^2
+        \right)^{1/2}
+    }{
+        \left(
+            \sum_{\mathbf{x}\in\Omega_f}
+            \left\|
+                \mathbf{u}_{\mathrm{ref}}(\mathbf{x})
+            \right\|_2^2
+        \right)^{1/2}
+    },
+\end{equation}
+where $\Omega_f$ denotes the set of fluid lattice
+sites.
+
+The maximum absolute velocity error is given by
+\begin{equation}
+    \epsilon_{\infty,u}
+    =
+    \max_{\mathbf{x}\in\Omega_f}
+    \left\|
+        \mathbf{u}_{P}(\mathbf{x})
+        -
+        \mathbf{u}_{\mathrm{ref}}(\mathbf{x})
+    \right\|_2.
+\end{equation}
+
+Analogous error measures can be defined for the
+density field.
+
+Comparisons should be conducted at multiple
+time steps, since differences caused by incorrect
+halo communication or boundary handling may
+accumulate during the simulation.
+
+Bitwise agreement between implementations is
+not necessarily expected because of differences
+in floating-point evaluation order, compiler
+optimisations and fused multiply-add instructions.
+
+Furthermore, the sensitivity of turbulent flow
+to small perturbations can cause initially small
+numerical differences to grow over time.
+Long-time comparisons may therefore require
+statistical or integral flow quantities in
+addition to pointwise error measures.
+
+% TODO: Insert the tested grid sizes, time steps,
+% floating-point precision and error tolerances.
+% TODO: Report measured errors for each implementation.
+% TODO: Confirm that the complete velocity vector
+% and density are exported, rather than only speed.
+
+\section{Theoretical performance analysis}
+
+The performance of the lattice Boltzmann solver is analysed
+in terms of computational work, memory traffic, communication
+overhead and the critical path of the parallel algorithm.
+The analysis provides theoretical performance estimates against
+which the experimental results can be compared.
+
+Unless stated otherwise, we consider a fused, double-buffered
+D2Q9 implementation. The operation count refers to the
+constant-relaxation-time BGK collision operator. Additional
+costs associated with turbulence modelling, boundary conditions
+and communication are considered separately.
+
+\subsection{Computational and storage complexity}
+
+Let $N_x$ and $N_y$ denote the dimensions of the computational
+domain, $Q=9$ the number of discrete velocity directions,
+and $N_t$ the number of time steps. The total number of
+lattice sites is
+\begin{equation}
+    N = N_xN_y.
+\end{equation}
+
+At each fluid site, the algorithm computes the macroscopic
+density and velocity, evaluates the equilibrium distributions,
+performs the collision operation and streams the populations.
+Each of these operations requires work proportional to $Q$.
+
+The total computational work of the sequential algorithm
+therefore scales as
+\begin{equation}
+    W(N_x,N_y,Q,N_t)
+    = \Theta(N_xN_yQN_t).
+\end{equation}
+
+Since $Q=9$ is fixed for the D2Q9 model, this reduces to
+\begin{equation}
+    W(N,N_t) = \Theta(NN_t).
+\end{equation}
+
+Consequently, doubling either the number of lattice sites
+or the number of time steps approximately doubles the
+computational work. Doubling both spatial dimensions
+increases the work by a factor of four, provided the number
+of time steps remains unchanged.
+
+\paragraph{Floating-point operation count.}
+
+An approximate floating-point operation count can be obtained
+by separating the evaluation of the macroscopic quantities,
+the equilibrium distributions and the collision operator.
+
+For a conventional implementation of the BGK collision rule,
+we define
+\begin{align}
+    d_i &= \mathbf{c}_i \cdot \mathbf{u}, \\
+    a &= 1-\frac{3}{2}\lVert\mathbf{u}\rVert^2.
+\end{align}
+
+The equilibrium distribution can then be expressed as
+\begin{equation}
+    f_i^{\mathrm{eq}}
+    = w_i\rho
+    \left(a+3d_i+\frac{9}{2}d_i^2\right).
+\end{equation}
+
+Table~\ref{tab:operation-count} presents an illustrative
+operation count for a straightforward evaluation of these
+expressions, assuming that the inverse relaxation time
+is precomputed.
+
+\begin{table}[htbp]
+    \centering
+    \caption{Estimated floating-point operations per
+    fluid lattice update for a constant-relaxation-time
+    D2Q9 BGK implementation.}
+    \label{tab:operation-count}
+    \begin{tabular}{lr}
+        \toprule
+        Operation & Estimated FLOPs \\
+        \midrule
+        Density calculation & 8 \\
+        Momentum calculation & 10 \\
+        Velocity normalisation & 2 \\
+        Squared velocity and common term & 5 \\
+        Equilibrium distributions & $9 \times 10$ \\
+        BGK collision & $9 \times 3$ \\
+        \midrule
+        Total & 142 \\
+        \bottomrule
+    \end{tabular}
+\end{table}
+
+This estimate counts each arithmetic operation, including
+division, as one floating-point operation and counts a
+fused multiply-add as two operations. It excludes
+boundary handling, indexing, memory operations and any
+Smagorinsky closure.
+
+The actual operation count may differ because the discrete
+velocity components belong to $\{-1,0,1\}$, allowing
+simplifications, and because compilers may eliminate
+redundant operations or introduce fused instructions.
+The estimate should therefore be interpreted as a
+source-level computational model rather than a measured
+instruction count.
+
+% TODO: Verify the operation count against the actual
+% CPU and CUDA implementations.
+% TODO: Include the cost of the Smagorinsky closure
+% if it is implemented.
+
+\paragraph{Storage complexity.}
+
+The double-buffered algorithm maintains two arrays of
+distribution functions, each containing $QN$ populations.
+Let $b$ denote the number of bytes required to store
+one population. The population storage requirement is
+\begin{equation}
+    M_{\mathrm{pop}} = 2QNb.
+\end{equation}
+
+The storage complexity is therefore
+\begin{equation}
+    M(N,Q) = \Theta(NQ) = \Theta(N).
+\end{equation}
+
+For single-precision and double-precision populations,
+the storage requirements are respectively
+\begin{align}
+    M_{\mathrm{FP32}} &= 72N \;\mathrm{bytes}, \\
+    M_{\mathrm{FP64}} &= 144N \;\mathrm{bytes}.
+\end{align}
+
+Additional storage is required for the solid-cell mask,
+macroscopic quantities, ghost cells and communication
+buffers.
+
+The memory requirement is independent of $N_t$,
+provided that intermediate solutions are not retained.
+
+\subsection{Memory traffic and communication}
+
+\paragraph{Memory traffic per lattice update.}
+
+The lattice Boltzmann method repeatedly accesses the
+distribution functions associated with each lattice site.
+For a fused pull-streaming and collision implementation,
+each fluid update requires reading $Q$ populations from
+the source array and writing $Q$ updated populations to
+the destination array.
+
+The ideal population traffic per lattice update is
+therefore
+\begin{equation}
+    B_{\mathrm{fused}} = 2Qb.
+\end{equation}
+
+For the D2Q9 model, this corresponds to
+\begin{equation}
+    B_{\mathrm{fused}} =
+    \begin{cases}
+        72 \;\mathrm{bytes/update}, & \text{FP32}, \\
+        144 \;\mathrm{bytes/update}, & \text{FP64}.
+    \end{cases}
+\end{equation}
+
+If collision and streaming are implemented as two separate
+operations, each involving a complete read and write of
+the population arrays, the ideal population traffic becomes
+\begin{equation}
+    B_{\mathrm{separate}} = 4Qb.
+\end{equation}
+
+Kernel fusion therefore reduces the nominal population
+traffic by a factor of two. This reduction is particularly
+important for memory-bandwidth-limited implementations.
+
+These estimates describe algorithmic data movement.
+Actual off-chip memory traffic may differ because of
+cache reuse, write allocation, memory transaction
+granularity, register spilling, boundary treatment and
+additional arrays.
+
+\paragraph{Memory layout.}
+
+Two common representations of the population arrays
+are the array of structures (AoS) and the structure
+of arrays (SoA):
+\begin{align}
+    \mathrm{AoS}:&\quad f[y][x][i], \\
+    \mathrm{SoA}:&\quad f[i][y][x].
+\end{align}
+
+In the AoS representation, the populations associated
+with a single lattice site are stored consecutively.
+This can be beneficial for CPU implementations that
+process one lattice site at a time.
+
+In the SoA representation, the populations associated
+with a particular velocity direction are stored
+consecutively across the spatial domain.
+
+For GPU implementations, adjacent CUDA threads typically
+process adjacent lattice sites. The SoA representation
+allows these threads to access neighbouring memory
+addresses when reading the same population direction.
+This facilitates coalesced memory accesses and can
+improve effective memory bandwidth.
+
+The two layouts have identical asymptotic storage
+requirements. Their performance differences arise
+from memory access patterns, cache behaviour and
+hardware utilisation.
+
+\paragraph{One-dimensional domain decomposition.}
+
+For a horizontal slab decomposition into $P$ MPI ranks,
+each rank contains approximately
+\begin{equation}
+    N_{\mathrm{loc}} = \frac{N_xN_y}{P}
+\end{equation}
+owned lattice sites.
+
+Since the D2Q9 streaming operation includes nearest
+neighbours and diagonal neighbours, each rank requires
+one ghost row on either side of its local domain.
+
+The population storage requirement per rank becomes
+approximately
+\begin{equation}
+    M_{\mathrm{rank}}
+    =
+    2QbN_x
+    \left(\frac{N_y}{P}+2\right),
+\end{equation}
+assuming that both ghost rows are allocated.
+
+Summing over all ranks gives
+\begin{equation}
+    M_{\mathrm{distributed}}
+    \approx 2Qb(N_xN_y+2PN_x).
+\end{equation}
+
+Thus, domain decomposition introduces additional
+storage proportional to the number of ranks and the
+length of the subdomain interfaces.
+
+\paragraph{Halo communication.}
+
+Only three D2Q9 populations propagate across each
+horizontal subdomain interface. Consequently, an
+optimised halo exchange requires a message of
+\begin{equation}
+    m_{\mathrm{halo}} = 3N_xb
+\end{equation}
+bytes per neighbouring rank and per direction.
+
+An interior rank sends and receives data across two
+interfaces. Its total outgoing communication volume
+per time step is
+\begin{equation}
+    V_{\mathrm{send}} = 6N_xb.
+\end{equation}
+
+The incoming volume is identical. Across all $P-1$
+internal interfaces, the total directed message
+payload is
+\begin{equation}
+    V_{\mathrm{global}} = 6N_xb(P-1)
+\end{equation}
+per time step.
+
+If all nine populations in a boundary row are
+communicated instead, the message size becomes
+\begin{equation}
+    m_{\mathrm{full}} = 9N_xb.
+\end{equation}
+
+Communicating only the required populations therefore
+reduces the nominal communication volume by a factor
+of three.
+
+% TODO: Confirm whether the CPU and GPU implementations
+% exchange complete rows or selected populations.
+
+\paragraph{Latency-bandwidth communication model.}
+
+The communication time for a message containing $m$
+bytes can be approximated using the latency-bandwidth
+model
+\begin{equation}
+    T_{\mathrm{msg}} = \alpha + \beta m,
+\end{equation}
+where $\alpha$ denotes the message latency and $\beta$
+denotes the inverse effective communication bandwidth.
+
+For an interior rank performing two sequential
+bidirectional halo exchanges, an approximate
+communication cost is
+\begin{equation}
+    T_{\mathrm{comm}}
+    \approx 2\left(\alpha+\beta m_{\mathrm{halo}}\right).
+\end{equation}
+
+This expression assumes approximately symmetric
+communication costs and simultaneous sending and
+receiving within each exchange. Concurrent exchanges
+and network contention may change the observed cost.
+
+Packing, unpacking and device synchronisation introduce
+additional overhead. If communication is staged through
+host memory, device-to-host and host-to-device transfers
+must also be included.
+
+CUDA-aware MPI allows device buffers to be supplied
+directly to MPI. However, the actual communication
+path depends on the MPI implementation, hardware
+interconnect and runtime configuration.
+
+\subsection{Performance bounds}
+
+The Roofline model \citep{Williams2009} provides a
+framework for estimating the attainable performance
+of a computational kernel based on its arithmetic
+intensity, floating-point throughput and memory
+bandwidth.
+
+Let $F$ denote the number of floating-point operations
+per lattice update and $B$ the number of bytes transferred
+to and from main memory per lattice update.
+
+The arithmetic intensity is defined as
+\begin{equation}
+    I = \frac{F}{B}.
+\end{equation}
+
+Using the estimated operation count of $F=142$ and
+the ideal population traffic of the fused D2Q9
+implementation gives
+\begin{align}
+    I_{\mathrm{FP32}}
+        &= \frac{142}{72}
+        \approx 1.97 \;\mathrm{FLOP/byte}, \\
+    I_{\mathrm{FP64}}
+        &= \frac{142}{144}
+        \approx 0.99 \;\mathrm{FLOP/byte}.
+\end{align}
+
+These values indicate relatively low arithmetic
+intensity, suggesting that memory bandwidth may
+limit performance when the population arrays are
+too large to reside in cache.
+
+Let $\Pi_{\mathrm{peak}}$ denote the peak floating-point
+performance of the hardware and $B_{\mathrm{mem}}$
+its attainable memory bandwidth.
+
+The Roofline performance bound is
+\begin{equation}
+    \Pi_{\mathrm{attainable}}
+    \leq
+    \min\left(
+        \Pi_{\mathrm{peak}},
+        B_{\mathrm{mem}}I
+    \right).
+\end{equation}
+
+The corresponding theoretical lattice update rate is
+\begin{equation}
+    R_{\mathrm{max}}
+    =
+    \min\left(
+        \frac{\Pi_{\mathrm{peak}}}{F},
+        \frac{B_{\mathrm{mem}}}{B}
+    \right).
+\end{equation}
+
+Expressing this quantity in million lattice updates
+per second gives
+\begin{equation}
+    \mathrm{MLUPS}_{\mathrm{max}}
+    =
+    10^{-6}
+    \min\left(
+        \frac{\Pi_{\mathrm{peak}}}{F},
+        \frac{B_{\mathrm{mem}}}{B}
+    \right).
+\end{equation}
+
+For a memory-bandwidth-limited implementation, the
+expression simplifies to
+\begin{equation}
+    \mathrm{MLUPS}_{\mathrm{BW}}
+    =
+    \frac{B_{\mathrm{mem}}}{10^6B}.
+\end{equation}
+
+The measured performance can be expressed relative
+to the model prediction using the Roofline efficiency
+\begin{equation}
+    \eta_{\mathrm{roof}}
+    =
+    \frac{\mathrm{MLUPS}_{\mathrm{measured}}}
+         {\mathrm{MLUPS}_{\mathrm{max}}}.
+\end{equation}
+
+A complementary quantity is the effective algorithmic
+memory bandwidth,
+\begin{equation}
+    B_{\mathrm{eff}}
+    =
+    10^6 B\,\mathrm{MLUPS}_{\mathrm{measured}}.
+\end{equation}
+
+This quantity estimates the bandwidth associated
+with the assumed population traffic. It should not
+be interpreted as a direct measurement of DRAM
+traffic unless validated using hardware performance
+counters.
+
+For small lattices, cache reuse may reduce the
+off-chip memory traffic and cause the measured
+performance to exceed the DRAM-based estimate.
+For larger lattices, the Roofline model is expected
+to provide a more representative description of
+the performance limitations.
+
+% TODO: Insert hardware-specific peak FLOP/s and
+% measured or documented memory bandwidth.
+% TODO: Confirm the precision used by each implementation.
+% TODO: Use matched resource counts for all hardware bounds.
+
+\subsection{Expected scaling and critical path}
+
+\paragraph{Strong scaling.}
+
+Strong scaling describes the change in runtime when
+the number of computational resources increases while
+the global problem size remains fixed.
+
+Let $T(P)$ denote the runtime using $P$ equivalent
+computational workers. The speedup and parallel
+efficiency are defined as
+\begin{align}
+    S(P) &= \frac{T(1)}{T(P)}, \\
+    E(P) &= \frac{S(P)}{P}.
+\end{align}
+
+Under ideal conditions, the computational work is
+distributed equally between workers, resulting in
+\begin{equation}
+    T_{\mathrm{ideal}}(P) = \frac{T(1)}{P}.
+\end{equation}
+
+However, the actual runtime includes communication,
+synchronisation and other parallel overheads.
+
+A simplified runtime model for the distributed
+LBM solver is
+\begin{equation}
+    T(P) \approx T_{\mathrm{serial}}
+    + N_t \left(
+        \frac{\gamma N}{P}
+        + T_{\mathrm{comm}}(P)
+        + T_{\mathrm{sync}}(P)
+    \right),
+\end{equation}
+where $\gamma$ denotes the effective computation
+time per lattice site on one worker.
+
+For horizontal slab decomposition, the computational
+work per rank decreases approximately as $P^{-1}$,
+whereas the length of the subdomain interface
+remains constant.
+
+The communication-to-computation ratio therefore
+increases with the number of ranks:
+\begin{equation}
+    \frac{V_{\mathrm{send}}}{N_{\mathrm{loc}}}
+    =
+    \frac{6N_xb}{N_xN_y/P}
+    =
+    \frac{6bP}{N_y}.
+\end{equation}
+
+Consequently, communication is expected to become
+increasingly significant as the number of ranks
+increases.
+
+For the multi-core CPU implementation, saturation
+of the shared memory bandwidth may additionally
+limit strong scaling before communication overhead
+becomes dominant.
+
+For the multi-GPU implementation, each GPU introduces
+additional device-memory bandwidth and computational
+capacity. However, the benefits of adding GPUs may
+eventually be limited by inter-device communication,
+kernel-launch overhead and insufficient work per GPU.
+
+\paragraph{Weak scaling.}
+
+Weak scaling considers the runtime when the
+problem size increases proportionally to the number
+of computational resources.
+
+The weak-scaling efficiency is defined as
+\begin{equation}
+    E_{\mathrm{weak}}(P)
+    =
+    \frac{T(1,N_0)}{T(P,PN_0)},
+\end{equation}
+where $N_0$ denotes the number of lattice sites
+assigned to one worker.
+
+For ideal weak scaling, the computational workload
+per worker remains constant and
+\begin{equation}
+    E_{\mathrm{weak}}(P)=1.
+\end{equation}
+
+For horizontal slab decomposition, increasing
+$N_y$ proportionally to $P$ while keeping $N_x$
+constant maintains both a constant local problem
+size and a constant halo message size.
+
+Increasing both spatial dimensions instead
+increases the length of the subdomain interfaces.
+The weak-scaling behaviour therefore depends on
+how the global lattice dimensions are increased.
+
+% TODO: Retain this paragraph if weak-scaling
+% experiments are conducted.
+
+\paragraph{Two-dimensional domain decomposition.}
+
+For a two-dimensional decomposition into $P_x$
+and $P_y$ subdomains, with
+\begin{equation}
+    P=P_xP_y,
+\end{equation}
+the approximate local dimensions are
+\begin{align}
+    n_x &= \frac{N_x}{P_x}, \\
+    n_y &= \frac{N_y}{P_y}.
+\end{align}
+
+The local computational workload is proportional
+to the subdomain area,
+\begin{equation}
+    W_{\mathrm{loc}}\propto n_xn_y,
+\end{equation}
+whereas halo communication is proportional to the
+subdomain perimeter,
+\begin{equation}
+    V_{\mathrm{halo}}\propto n_x+n_y.
+\end{equation}
+
+For approximately square subdomains, the
+communication-to-computation ratio therefore
+scales as
+\begin{equation}
+    \frac{V_{\mathrm{halo}}}{W_{\mathrm{loc}}}
+    =
+    \Theta\left(\sqrt{\frac{P}{N}}\right).
+\end{equation}
+
+This scaling is more favourable than that of
+one-dimensional slab decomposition for large
+numbers of ranks. However, two-dimensional
+decomposition requires communication with
+additional neighbours, including diagonal
+neighbours for the D2Q9 stencil.
+
+Its practical benefit therefore depends on
+the balance between communication volume,
+message latency and implementation overhead.
+
+% TODO: Only retain this analysis as an implemented
+% optimisation if 2D decomposition exists in the code.
+% Otherwise present it as a possible extension.
+
+\paragraph{Critical path.}
+
+Although the collision and streaming operations
+expose spatial parallelism, successive time steps
+cannot be evaluated independently.
+
+The distribution functions at time step $t+1$
+depend on the updated distributions at time
+step $t$. The algorithm therefore contains at
+least $N_t$ sequential dependency stages.
+
+Within each time step, lattice sites can be
+updated concurrently once the required
+distribution functions are available.
+
+For a parallel implementation without
+communication-computation overlap, the
+critical path of a time step can be approximated by
+\begin{equation}
+    T_{\mathrm{step}}^{\mathrm{no\ overlap}}
+    =
+    T_{\mathrm{halo}}
+    + T_{\mathrm{interior}}
+    + T_{\mathrm{edge}}
+    + T_{\mathrm{boundary}},
+\end{equation}
+where $T_{\mathrm{halo}}$ includes the packing,
+communication and unpacking operations.
+
+Interior lattice sites do not depend on newly
+received ghost populations. Their updates can
+therefore be performed concurrently with halo
+communication.
+
+With ideal overlap, the critical path becomes
+\begin{equation}
+    T_{\mathrm{step}}^{\mathrm{overlap}}
+    =
+    \max\left(
+        T_{\mathrm{halo}},
+        T_{\mathrm{interior}}
+    \right)
+    + T_{\mathrm{edge}}
+    + T_{\mathrm{boundary}}.
+\end{equation}
+
+The maximum time saving predicted by this model is
+\begin{equation}
+    \Delta T_{\mathrm{step}}
+    =
+    \min\left(
+        T_{\mathrm{halo}},
+        T_{\mathrm{interior}}
+    \right).
+\end{equation}
+
+The effectiveness of communication-computation
+overlap therefore depends on whether sufficient
+independent interior work is available to hide
+the communication cost.
+
+At high worker counts, the local subdomains
+become smaller, reducing the amount of interior
+work available for overlap.
+
+The actual overlap may also be limited by MPI
+progress, CUDA stream dependencies, synchronisation
+overhead and competition for memory bandwidth.
+
+\paragraph{Expected performance behaviour.}
+
+Based on the preceding analysis, we expect the
+following performance trends:
+\begin{itemize}
+    \item Approximately linear growth in runtime
+    with the number of lattice updates for
+    sufficiently large problems.
+
+    \item Improved CPU throughput with increasing
+    core count until memory bandwidth or parallel
+    overhead becomes limiting.
+
+    \item Higher GPU utilisation for larger lattices,
+    as fixed kernel-launch overhead becomes less
+    significant relative to the computational work.
+
+    \item Reduced strong-scaling efficiency at high
+    MPI rank or GPU counts due to the increasing
+    communication-to-computation ratio.
+
+    \item Potential improvements from kernel fusion,
+    coalesced memory accesses, selective halo
+    communication and communication-computation
+    overlap.
+\end{itemize}
+
+These expectations constitute theoretical hypotheses
+that will be evaluated against the experimental
+results.
+
+\section{Numerical experiments and discussion}
+\subsection{Experimental setup}
+\draftprompt{Record the DelftBlue partition and hardware, requested resources, compiler and flags, software modules, grid sizes, iteration counts, and timing procedure. Explain warm-up and repetition choices.}
+
+\subsection{Correctness results}
+\draftprompt{Present the CPU-versus-parallel comparison and any additional validation checks. Use a table or plot with labelled quantities and units.}
+
+\subsection{Performance results}
+\draftprompt{Report elapsed time and a normalised rate such as million lattice updates per second (MLUPS). Compare CPU and parallel results, and include scaling or problem-size measurements that match your implementation.}
+
+\subsection{Discussion in relation to the theory}
+\draftprompt{Compare measured performance with the theoretical bounds. Explain observed bottlenecks, deviations from expected scaling, and the effect of optimisations or parameter changes.}
+
+\section{Conclusions and reflection}
+\draftprompt{Answer the project questions, summarise the main performance findings, and discuss limitations and what you learned about parallel programming and performance analysis.}
+
+\clearpage
+\bibliographystyle{plainnat}
+\bibliography{references}
+
+\clearpage
+\appendix
+\section{Pseudo code}
+
+Pseudo code for 1A (one CPU) and 1B (parallelization across multiple CPUs). Highlighted lines contain MPI calls.  
+\begin{algorithm}[htbp]
+\caption{D2Q9 LBM with 1D horizontal slab decomposition. Highlighted lines are the MPI calls needed for the parallelization.}
+\label{alg:lbm-mpi}
+\begin{algorithmic}[1]
+\State \HL{\mpi{MPI\_Init}; $r \gets$ \mpi{MPI\_Comm\_rank}; $P \gets$ \mpi{MPI\_Comm\_size}}
+\Statex \textit{// Decompose along $y$}
+\State $n_{y,\text{loc}} \gets \lfloor n_y / P \rfloor$ (+1 if $r < n_y \bmod P$) \Comment{Rows for this rank}
+\State \HL{$\text{down} \gets r-1$, or \mpi{MPI\_PROC\_NULL} if $r = 0$} \Comment{Neighbour rank}
+\State \HL{$\text{up} \gets r+1$, or \mpi{MPI\_PROC\_NULL} if $r = P-1$}
+\State Allocate $A, B$ of size $n_x \times (n_{y,\text{loc}}+2) \times 9$ \Comment{2 ghost rows}
+\State Mark solid cells
+\State $A \gets f^{\text{eq}}(\rho = 1, \mathbf{u}_{\text{in}})$ \Comment{Initialize fluid cells}
+\State $t_0 \gets$ \mpi{MPI\_Wtime}
+\For{$t = 1, \dots, N_{\text{steps}}$}
+    \State \HL{\Call{HaloExchange}{$A$}}
+    \For{each own cell $(x, y)$}
+        \State $f_i \gets A[\mathbf{x} - \mathbf{e}_i]$, bounce-back if source is solid \Comment{pull}
+        \State $\rho, \mathbf{u} \gets \sum_i f_i,\ \sum_i f_i \mathbf{e}_i / \rho$
+        \State $f_i \gets f_i - \frac{1}{\tau}\left(f_i - f_i^{\text{eq}}(\rho, \mathbf{u})\right)$ \Comment{collide}
+        \State $B[x, y] \gets f_i$
+    \EndFor
+    \State Apply inlet/outlet on own rows; swap$(A, B)$
+\EndFor
+\State $t_{\max} \gets$ \mpi{MPI\_Reduce}$(\mpi{MPI\_Wtime} - t_0,\ \text{MAX})$
+\State \HL{Collect $\mathbf{u}$ on rank 0 with \mpi{MPI\_Gatherv}; \mpi{MPI\_Finalize}}
+\Statex
+\Procedure{HaloExchange}{$A$}
+    \State \HL{\mpi{MPI\_Sendrecv}(row $n_{y,\text{loc}}$ $\to$ up, row $0$ $\gets$ down)}
+    \State \HL{\mpi{MPI\_Sendrecv}(row $1$ $\to$ down, row $n_{y,\text{loc}}+1$ $\gets$ up)}
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+Pseudo code for 2A. Red highlighted lines contain code neccesary for GPU parallelization using cuda.
+\begin{algorithm}[htbp]
+\caption{D2Q9 LBM on a single GPU with CUDA. Highlighted lines are the CUDA calls needed for the GPU parallelization.}
+\label{alg:lbm-cuda}
+\begin{algorithmic}[1]
+\Statex \textit{// Host (CPU)}
+\State Read $n_x, n_y, N_{\text{steps}}, \text{Re}$; \ $\tau \gets 3 u_{\text{in}} D / \text{Re} + \tfrac{1}{2}$
+\State \HLR{Allocate $A, B$ of size $9 \times n_y \times n_x$ on GPU with \mpi{cudaMalloc}} \Comment{SoA layout}
+\State \HLR{Allocate solid mask on GPU with \mpi{cudaMalloc}}
+\State \HLR{grid $\gets (\lceil n_x/128 \rceil, n_y)$, block $\gets (128, 1)$} \Comment{1 thread per cell}
+\State \HLR{\Call{InitKernel}{$A$, solid}\mpi{<<<grid, block>>>}} \Comment{Runs on GPU: mark solid, $A \gets f^{\text{eq}}(1, \mathbf{u}_{\text{in}})$}
+\State \HLR{$t_0 \gets$ \mpi{cudaEventRecord}}
+\For{$t = 1, \dots, N_{\text{steps}}$}
+    \State \HLR{\Call{LBMStep}{$A, B$, solid}\mpi{<<<grid, block>>>}}
+    \State \HLR{\Call{Outlet}{$B$}\mpi{<<<...>>>}} \Comment{Neumann boundary on the right: copy column $n_x{-}2 \to n_x{-}1$}
+    \State swap$(A, B)$ \Comment{pointers only}
+\EndFor
+\State \HLR{$t_1 \gets$ \mpi{cudaEventRecord}; \mpi{cudaEventSynchronize}}
+\State \HLR{\Call{MacroKernel}{$A$, $|\mathbf{u}|$}\mpi{<<<grid, block>>>}}
+\State \HLR{Copy $|\mathbf{u}|$ GPU $\to$ CPU with \mpi{cudaMemcpy}} \Comment{only once}
+\State MLUPS $\gets n_x n_y N_{\text{steps}} / (t_1 - t_0)$; write output
+\State \HLR{\mpi{cudaFree}($A, B$, solid)}
+\Statex
+\Procedure{LBMStep}{$A, B$, solid} \Comment{Device (GPU), one thread}
+    \State \HLR{$x \gets$ \mpi{blockIdx.x}$\cdot$\mpi{blockDim.x} $+$ \mpi{threadIdx.x}; \ $y \gets$ \mpi{blockIdx.y}}
+    \State \textbf{if} $x \ge n_x$ \textbf{or} solid$[x, y]$: \textbf{return}
+    \State $f_i \gets A[i][\mathbf{x} - \mathbf{e}_i]$, bounce-back if source is solid or outside domain \Comment{pull}
+    \State $\rho, \mathbf{u} \gets \sum_i f_i,\ \sum_i f_i \mathbf{e}_i / \rho$
+    \State $f_i \gets f_i - \frac{1}{\tau}\left(f_i - f_i^{\text{eq}}(\rho, \mathbf{u})\right)$ \Comment{collide}
+    \State \textbf{if} $x = 0$: $f_i \gets f_i^{\text{eq}}(1, \mathbf{u}_{\text{in}})$ \Comment{inlet}
+    \State $B[i][y][x] \gets f_i$
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+Notes: 
+\begin{itemize}
+    \item We only measure the time-stepping, as this is the part of the program that grows with the number of steps. We could measure the data transfer from the GPU to the CPU as well. Whenever we would like the transfer to happen more than once (e.g. in an animation) timing of the transfer would be of interest.
+    \item 
+\end{itemize}
+
+\begin{algorithm}[htbp]
+\caption{D2Q9 LBM on multiple GPUs with MPI + CUDA (one MPI rank per GPU, 1D horizontal slabs). Yellow: MPI calls; red: CUDA calls.}
+\label{alg:lbm-mpi-cuda}
+\begin{algorithmic}[1]
+\Statex \textit{// Host (CPU), one MPI rank per GPU}
+\State \HL{\mpi{MPI\_Init}; $r \gets$ \mpi{MPI\_Comm\_rank}; $P \gets$ \mpi{MPI\_Comm\_size}}
+\State \HLR{\mpi{cudaSetDevice}(local rank)} \Comment{bind rank to its own GPU}
+\State Read $n_x, n_y, N_{\text{steps}}, \text{Re}$; \ $\tau \gets 3 u_{\text{in}} D / \text{Re} + \tfrac{1}{2}$
+\State $n_{y,\text{loc}} \gets \lfloor n_y / P \rfloor$ (+1 if $r < n_y \bmod P$); \ $y_0 \gets$ first row
+\State \HL{$\text{down} \gets r-1$, $\text{up} \gets r+1$, or \mpi{MPI\_PROC\_NULL} at the walls} \Comment{neighbours}
+\State \HLR{Allocate $A, B$ of size $9 \times (n_{y,\text{loc}}+2) \times n_x$ with \mpi{cudaMalloc}} \Comment{ghosts}
+\State \HLR{Allocate solid mask and 4 halo buffers ($3 n_x$ each) with \mpi{cudaMalloc}}
+\State \HLR{grid $\gets (\lceil n_x/128 \rceil, n_{y,\text{loc}})$, block $\gets (128, 1)$} \Comment{1 thread per own cell}
+\State \HLR{\Call{InitKernel}{$A$, solid, $y_0$}\mpi{<<<...>>>}} \Comment{incl. ghost rows, global $y$}
+\State \HL{\mpi{MPI\_Barrier}; $t_0 \gets$ \mpi{MPI\_Wtime}}
+\For{$t = 1, \dots, N_{\text{steps}}$}
+    \State \Call{HaloExchange}{$A$} \Comment{see below}
+    \State \HLR{\Call{LBMStep}{$A, B$, solid}\mpi{<<<grid, block>>>}}
+    \State \HLR{\Call{Outlet}{$B$}\mpi{<<<...>>>}} \Comment{Neumann boundary on own rows}
+    \State swap$(A, B)$ \Comment{pointers only}
+\EndFor
+\State \HLR{\mpi{cudaDeviceSynchronize}}; \HL{$t \gets$ \mpi{MPI\_Wtime} $- t_0$}
+\State \HL{$t_{\max} \gets$ \mpi{MPI\_Reduce}$(t,\ \text{MAX})$}
+\State \HLR{\Call{MacroKernel}{$A$, $|\mathbf{u}|$}\mpi{<<<grid, block>>>}}
+\State \HLR{Copy own rows of $|\mathbf{u}|$ GPU $\to$ CPU with \mpi{cudaMemcpy}}
+\State \HL{Collect $|\mathbf{u}|$ on rank 0 with \mpi{MPI\_Gatherv}}
+\State MLUPS $\gets n_x n_y N_{\text{steps}} / t_{\max}$; write output (rank 0)
+\State \HLR{\mpi{cudaFree}}; \HL{\mpi{MPI\_Finalize}}
+\Statex
+\Procedure{HaloExchange}{$A$} \Comment{Host}
+    \State \HLR{\Call{Pack}{}\mpi{<<<...>>>}: $f_{2,5,6}$(row $n_{y,\text{loc}}$) $\to$ buf$_{\text{up}}$, $f_{4,7,8}$(row 1) $\to$ buf$_{\text{dn}}$}
+    \State \HLR{\mpi{cudaDeviceSynchronize}} \Comment{packing done before MPI reads}
+    \State \HL{\mpi{MPI\_Sendrecv}(buf$_{\text{up}}$ $\to$ up, recv$_{\text{down}}$ $\gets$ down)} \Comment{CUDA-aware MPI:}
+    \State \HL{\mpi{MPI\_Sendrecv}(buf$_{\text{dn}}$ $\to$ down, recv$_{\text{up}}$ $\gets$ up)} \Comment{GPU pointers}
+    \State \HLR{\Call{Unpack}{}\mpi{<<<...>>>}: recv$_{\text{down}}$ $\to$ row $0$; \ recv$_{\text{up}}$ $\to$ row $n_{y,\text{loc}}{+}1$}
+\EndProcedure
+\Statex
+\Procedure{LBMStep}{$A, B$, solid} \Comment{Device (GPU), one thread}
+    \State \HLR{$x \gets$ \mpi{blockIdx.x}$\cdot$\mpi{blockDim.x} $+$ \mpi{threadIdx.x}; \ $y \gets$ \mpi{blockIdx.y} $+ 1$}
+    \State \textbf{if} $x \ge n_x$ \textbf{or} solid$[y][x]$: \textbf{return}
+    \State $f_i \gets A[i][\mathbf{x} - \mathbf{e}_i]$, bounce-back if source solid or outside domain \Comment{pull}
+    \State $\rho, \mathbf{u} \gets \sum_i f_i,\ \sum_i f_i \mathbf{e}_i / \rho$
+    \State $f_i \gets f_i - \frac{1}{\tau}\left(f_i - f_i^{\text{eq}}(\rho, \mathbf{u})\right)$ \Comment{collide}
+    \State \textbf{if} $x = 0$: $f_i \gets f_i^{\text{eq}}(1, \mathbf{u}_{\text{in}})$ \Comment{inlet}
+    \State $B[i][y][x] \gets f_i$
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[htbp]
+\caption{One time step with communication/computation overlap (\texttt{overlap = 1}) on each MPI rank. Highlighted lines are what make the overlap possible.}
+\label{alg:lbm-overlap}
+\begin{algorithmic}[1]
+\Statex \textit{// Setup (once, before the time loop)}
+\State \HLG{Create streams $s_{\text{comp}}$, $s_{\text{halo}}$ (non-blocking) and events $e_{\text{step}}$, $e_{\text{halo}}$}
+\State \HLG{Allocate pinned host halo buffers with \mpi{cudaMallocHost}} \Comment{staged only}
+\Statex
+\Procedure{StepOverlap}{$A, B$}
+    \State \HLG{\mpi{cudaStreamWaitEvent}($s_{\text{halo}}$, $e_{\text{step}}$)} \Comment{previous step done}
+    \State \Call{Pack}{$A$} on $s_{\text{halo}}$: $f_{2,5,6}$(row $n_{y,\text{loc}}$), $f_{4,7,8}$(row 1) $\to$ send buffers
+    \State Copy send buffers GPU $\to$ CPU on $s_{\text{halo}}$ \Comment{staged only}
+    \State \HLG{\Call{LBMStep}{rows $2, \dots, n_{y,\text{loc}}{-}1$} on $s_{\text{comp}}$} \Comment{interior: no ghosts}
+    \State \HLG{\mpi{cudaStreamSynchronize}($s_{\text{halo}}$)} \Comment{wait for pack only}
+    \State \HLG{\mpi{MPI\_Irecv} (down, up); \mpi{MPI\_Isend} (up, down)} \Comment{non-blocking}
+    \State \HLG{\mpi{MPI\_Waitall}(4 requests)} \Comment{interior still running}
+    \State Copy recv buffers CPU $\to$ GPU on $s_{\text{halo}}$ \Comment{staged only}
+    \State \Call{Unpack}{} on $s_{\text{halo}}$: receive buffers $\to$ ghost rows $0$ and $n_{y,\text{loc}}{+}1$ of $A$
+    \State \HLG{\mpi{cudaEventRecord}($e_{\text{halo}}$, $s_{\text{halo}}$)} \Comment{ghost rows ready}
+    \State \HLG{\mpi{cudaStreamWaitEvent}($s_{\text{comp}}$, $e_{\text{halo}}$)}
+    \State \HLG{\Call{LBMStep}{rows $1$ and $n_{y,\text{loc}}$} on $s_{\text{comp}}$} \Comment{edge rows: need ghosts}
+    \State \Call{Outlet}{$B$} on $s_{\text{comp}}$
+    \State \HLG{\mpi{cudaEventRecord}($e_{\text{step}}$, $s_{\text{comp}}$)} \Comment{step done}
+    \State swap$(A, B)$ \Comment{pointers only}
+\EndProcedure
+\end{algorithmic}
+\end{algorithm}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{docs/overlap_timeline.pdf}
+  \caption{Time line of one time step on one rank, without and with
+           communication/computation overlap. Durations are illustrative.}
+  \label{fig:overlap-timeline}
+\end{figure}
+
+\draftprompt{Include all submitted source files, each starting on a new page. Replace the commented examples below with the actual paths in your code archive.}
+% Example, once the source files are available in this Overleaf project:
+% \lstinputlisting[style=cstyle]{src/main.c}
+% \clearpage
+% \lstinputlisting[style=cstyle]{src/solver.c}
+% \clearpage
+% \lstinputlisting[style=cstyle]{src/solver_cuda.cu}
+
+\end{document}
