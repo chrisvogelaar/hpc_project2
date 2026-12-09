@@ -98,6 +98,7 @@ Both team members collaborated on the project specification, algorithm design, v
     \item \textbf{Duke Bouwer:} developed the automated SLURM benchmarking harnesses and result-parsing pipelines for CPU strong scaling and single-GPU block-size tuning; executed the CPU ($P=1$--$48$) and single-GPU block-size sweeps on DelftBlue; formulated the theoretical complexity, communication, and Roofline models; generated the performance and Roofline figures; and coordinated Overleaf report assembly and editing.
 \end{itemize}
 
+\clearpage
 \section{Model and sequential algorithm}
 \subsection{Lattice Boltzmann model}
 The implementation follows the force-free D2Q9 lattice Boltzmann formulation described by Dapena-Garc{\'i}a and P{\'e}rez-Mu{\~n}uzuri \citep{DapenaGarcia2026}. The lattice has nine discrete velocities: one rest population, four axial directions, and four diagonals. We use the index convention in Table~\ref{tab:d2q9}; the opposite-direction map is needed to implement bounce-back consistently.
@@ -242,6 +243,7 @@ modelling approximately incompressible flow.
 
 In all production runs, the inlet velocity is fixed at $u_{\mathrm{in}} = 0.05$, yielding a characteristic Mach number of $\mathrm{Ma} = u_{\mathrm{in}} / c_s = 0.05\sqrt{3} \approx 0.0866 \ll 1$, well within the weakly compressible regime. With $\mathrm{Re} = 100$ and cylinder diameter $D = N_y / 5$, the kinematic viscosity $\nu = u_{\mathrm{in}} D / \mathrm{Re}$ and relaxation time $\tau = 3\nu + 0.5$ scale with grid resolution: $\tau = 0.56$ ($800\times 200$, $D=40$), $\tau = 0.62$ ($1600\times 400$, $D=80$), $\tau = 0.80$ ($4000\times 1000$, $D=200$), and $\tau = 1.10$ ($8000\times 2000$, $D=400$), staying safely above the BGK stability limit $\tau > 0.5$. The correctness checks performed across our experiments---finite velocity/density fields, qualitative cylinder-wake inspection, and exact cross-implementation total-mass comparisons---are reported in Section~\ref{sec:correctness}.
 
+\clearpage
 \section{Parallel implementation}
 \subsection{Parallelisation strategy}
 We parallelise the D2Q9 solver separately across multi-core CPUs and across single and multiple GPUs in order to compare their performance and scaling on DelftBlue. We do not split lattice computation concurrently across CPUs and GPUs, because the memory bandwidth of an NVIDIA A100 GPU exceeds that of a full 48-core CPU node by an order of magnitude; in the multi-GPU solver, CPU MPI ranks serve solely to orchestrate halo exchange and final data collection. The implementation progresses through four stages:
@@ -359,6 +361,7 @@ addition to pointwise error measures.
 
 In the current codebase, all solvers execute in FP64 (\texttt{double}) and export the scalar velocity magnitude $|\mathbf{u}|$ to \texttt{velocity.dat} along with the global fluid mass $\sum_{\mathbf{x}\in\Omega_f}\rho(\mathbf{x})$ to standard output. Cross-implementation verification in Section~\ref{sec:correctness} therefore compares global mass across all CPU rank counts, CUDA block sizes, and GPU counts on matched grids ($1600\times 400$, $4000\times 1000$, and $8000\times 2000$), complemented by qualitative flow-field inspection on $800\times 200$. Exporting the full velocity vector $(u_x, u_y)$ and density field to evaluate $\epsilon_{2,u}$ and $\epsilon_{\infty,u}$ directly against the $P=1$ CPU reference at multiple time steps is noted as a concrete verification refinement in Section~\ref{sec:conclusions}.
 
+\clearpage
 \section{Theoretical performance analysis}
 \label{sec:theory}
 
@@ -1059,6 +1062,7 @@ These expectations constitute theoretical hypotheses
 that will be evaluated against the experimental
 results.
 
+\clearpage
 \section{Numerical experiments and discussion}
 \subsection{Experimental setup}
 
@@ -1068,21 +1072,22 @@ All benchmarks were executed on the TU Delft DelftBlue supercomputer \citep{Delf
   \centering
   \caption{Summary of DelftBlue experimental configurations, build flags, and benchmark protocols (all runs at $\mathrm{Re}=100$, $u_{\mathrm{in}}=0.05$, FP64).}
   \label{tab:exp-setup}
-  \small
+  \footnotesize
+  \setlength{\tabcolsep}{4pt}
   \begin{tabular}{lllll}
     \toprule
     Experiment & Partition / Hardware & Modules & Compiler \& Flags & Grid / Steps / Reps \\
     \midrule
-    CPU strong & \texttt{compute-p1} & \texttt{2026 cpu}, & \texttt{mpicc -O3} & $1600\times 400$, 5k steps \\
-    scaling & 2$\times$ Xeon 6248R (48c) & \texttt{openmpi} & \texttt{-march=native -lm} & 500 warm-up, 5 reps \\
+    CPU strong & \texttt{compute-p1} & \texttt{2026 cpu}, & \texttt{mpicc -O3 -lm} & $1600\times 400$, 5k steps \\
+    scaling & 2$\times$ Xeon 6248R (48c) & \texttt{openmpi} & \texttt{-march=native} & 500 warm-up, 5 reps \\
     & $P \in \{1..16,32,48\}$ & & \texttt{--cpu-bind=cores} & \\
     \midrule
     1-GPU block & \texttt{gpu-a100-small} & \texttt{2026}, & \texttt{nvcc -O3} & $1600\times 400$, 5k steps \\
     sweep & A100 MIG \texttt{1g.10gb} & \texttt{cuda} & \texttt{-arch=sm\_80} & 500 warm-up, 5 reps \\
     & $\texttt{block} \in \{32..512\}$ & & & \\
     \midrule
-    Multi-GPU & \texttt{gpu-a100} (full A100) & \texttt{2026 gpu}, & \texttt{nvcc -O3 -arch=sm\_80} & $4000\times 1000$ (20k st) \\
-    1 vs.\ 2 GPUs & \& \texttt{gpu-a100-small} & \texttt{cuda/12.5}, & \texttt{-ccbin mpicxx} & $8000\times 2000$ (10k st) \\
+    Multi-GPU & \texttt{gpu-a100} (A100) \& & \texttt{2026 gpu}, & \texttt{nvcc -O3 -arch=sm\_80} & $4000\times 1000$ (20k st) \\
+    1 vs.\ 2 GPUs & \texttt{gpu-a100-small} & \texttt{cuda/12.5}, & \texttt{-ccbin mpicxx} & $8000\times 2000$ (10k st) \\
     & (MIG \texttt{1g.10gb}), $\texttt{b}=128$ & \texttt{openmpi} & \texttt{-DCUDA\_AWARE} & 3 reps each \\
     \bottomrule
   \end{tabular}
@@ -1132,7 +1137,7 @@ Table~\ref{tab:correctness} compares the final global fluid mass $\sum_{\mathbf{
 \subsection{Performance results}
 
 \paragraph{Multi-core CPU strong scaling.}
-Table~\ref{tab:cpu-scaling} and Figure~\ref{fig:cpu-scaling} present strong-scaling results for \texttt{lbm\_mpi.c} on a single 48-core DelftBlue \texttt{compute-p1} node ($1600\times 400$, 5{,}000 steps, $3.2\times 10^9$ total lattice updates, 5 repetitions per rank count). On $P=1$ core, the solver takes $109.21\;\mathrm{s}$ ($29.3\;\mathrm{MLUPS}$, $4.22\;\mathrm{GB/s}$ effective algorithmic bandwidth). Scaling stays nearly linear up to $P=12$ ($11.18\times$ speedup, $93.2\%$ efficiency) and remains high at $P=16$ ($14.26\times$, $89.1\%$). Across the full dual-socket node ($P=32$ and $P=48$), runtime drops to $4.580\;\mathrm{s}$ and $3.313\;\mathrm{s}$, achieving $966.0\;\mathrm{MLUPS}$ ($139.1\;\mathrm{GB/s}$ effective bandwidth), a $32.97\times$ speedup, and $68.7\%$ parallel efficiency.
+Table~\ref{tab:cpu-scaling} and Figures~\ref{fig:cpu-throughput}--\ref{fig:cpu-speedup} present strong-scaling results for \texttt{lbm\_mpi.c} on a single 48-core DelftBlue \texttt{compute-p1} node ($1600\times 400$, 5{,}000 steps, $3.2\times 10^9$ total lattice updates, 5 repetitions per rank count). On $P=1$ core, the solver takes $109.21\;\mathrm{s}$ ($29.3\;\mathrm{MLUPS}$, $4.22\;\mathrm{GB/s}$ effective algorithmic bandwidth). Scaling stays nearly linear up to $P=12$ ($11.18\times$ speedup, $93.2\%$ efficiency) and remains high at $P=16$ ($14.26\times$, $89.1\%$). Across the full dual-socket node ($P=32$ and $P=48$), runtime drops to $4.580\;\mathrm{s}$ and $3.313\;\mathrm{s}$, achieving $966.0\;\mathrm{MLUPS}$ ($139.1\;\mathrm{GB/s}$ effective bandwidth), a $32.97\times$ speedup, and $68.7\%$ parallel efficiency.
 
 \begin{table}[htbp]
   \centering
@@ -1157,9 +1162,16 @@ Table~\ref{tab:cpu-scaling} and Figure~\ref{fig:cpu-scaling} present strong-scal
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\linewidth]{docs/cpu_strong_scaling.pdf}
-  \caption{CPU strong scaling on a DelftBlue \texttt{compute-p1} node ($1600\times 400$, 5{,}000 steps, 5 repetitions): (a) mean throughput (MLUPS) and effective algorithmic bandwidth $B_{\mathrm{eff}}$; (b) strong-scaling speedup $S(P)$ versus ideal linear scaling.}
-  \label{fig:cpu-scaling}
+  \includegraphics[width=0.84\linewidth]{docs/cpu_throughput.pdf}
+  \caption{CPU strong scaling on a DelftBlue \texttt{compute-p1} node ($1600\times 400$, 5{,}000 steps, 5 repetitions): mean throughput (MLUPS) and effective algorithmic bandwidth $B_{\mathrm{eff}}$ versus MPI rank count $P$.}
+  \label{fig:cpu-throughput}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.84\linewidth]{docs/cpu_speedup.pdf}
+  \caption{CPU strong-scaling speedup $S(P) = T(1)/T(P)$ versus ideal linear scaling on a DelftBlue \texttt{compute-p1} node ($1600\times 400$, 5{,}000 steps), annotated with parallel efficiency $E(P)$.}
+  \label{fig:cpu-speedup}
 \end{figure}
 
 \paragraph{Single-GPU CUDA block-size tuning.}
@@ -1191,47 +1203,63 @@ Figure~\ref{fig:gpu-block} and Table~\ref{tab:gpu-block} show the effect of 1D t
 \end{figure}
 
 \paragraph{Multi-GPU scaling (1 vs.\ 2 GPUs, CUDA-aware MPI).}
-Table~\ref{tab:mgpu-scaling} and Figure~\ref{fig:gpu-scaling} compare 1-GPU and 2-GPU execution of \texttt{lbm\_mpi\_cuda.cu} compiled with \texttt{-DCUDA\_AWARE} ($\texttt{block}=128$) on two large grids---$4000\times 1000$ (20{,}000 steps) and $8000\times 2000$ (10{,}000 steps)---across both full NVIDIA A100 80GB PCIe GPUs and MIG \texttt{1g.10gb} slices.
+Table~\ref{tab:mgpu-scaling} and Figures~\ref{fig:gpu-scaling-a100}--\ref{fig:gpu-scaling-mig} compare 1-GPU and 2-GPU execution of \texttt{lbm\_mpi\_cuda.cu} compiled with \texttt{-DCUDA\_AWARE} ($\texttt{block}=128$) on two large grids---$4000\times 1000$ (20{,}000 steps) and $8000\times 2000$ (10{,}000 steps)---across both full NVIDIA A100 80GB PCIe GPUs and MIG \texttt{1g.10gb} slices.
 On one full A100, throughput reaches $9{,}304.2\;\mathrm{MLUPS}$ on $4000\times 1000$ and $9{,}857.5\;\mathrm{MLUPS}$ ($1{,}419.5\;\mathrm{GB/s}$, $73.4\%$ of HBM2e peak) on $8000\times 2000$---roughly $\mathbf{336\times}$ faster than one Xeon 6248R CPU core and $\mathbf{10.2\times}$ faster than a full 48-core CPU node. Scaling to two full A100 GPUs increases aggregate throughput to $14{,}429.2\;\mathrm{MLUPS}$ ($1.55\times$, $77.5\%$ efficiency) on $4000\times 1000$ and $18{,}081.1\;\mathrm{MLUPS}$ ($1.83\times$, $91.7\%$ efficiency, $2{,}603.7\;\mathrm{GB/s}$) on $8000\times 2000$. On MIG \texttt{1g.10gb}, single-slice throughput increases from $886.9\;\mathrm{MLUPS}$ on $1600\times 400$ to $1{,}334.5\;\mathrm{MLUPS}$ on $4000\times 1000$ and $1{,}352.3\;\mathrm{MLUPS}$ ($194.7\;\mathrm{GB/s}$, $80.5\%$ of slice peak) on $8000\times 2000$, while two-slice strong scaling reaches $95.8\%$ efficiency on $4000\times 1000$ and $98.8\%$ efficiency ($2{,}672.9\;\mathrm{MLUPS}$) on $8000\times 2000$.
 
 \begin{table}[htbp]
   \centering
   \caption{Multi-GPU scaling with CUDA-aware MPI (\texttt{lbm\_mpi\_cuda.cu}, $\texttt{block}=128$, mean $\pm$ SD over 3 runs) on full A100 80GB PCIe GPUs and A100 MIG \texttt{1g.10gb} slices.}
   \label{tab:mgpu-scaling}
-  \small
+  \footnotesize
+  \setlength{\tabcolsep}{3.5pt}
   \begin{tabular}{llrrrrrrr}
     \toprule
-    Hardware & Grid (Steps) & GPUs & Time (s) & MLUPS & $S(P)$ & $E(P)$ & $B_{\mathrm{eff}}$ (GB/s) & $\eta_{\mathrm{roof}}$ \\
+    Hardware & Grid (Steps) & $P$ & Time (s) & MLUPS & $S(P)$ & $E(P)$ & $B_{\mathrm{eff}}$ & $\eta_{\mathrm{roof}}$ \\
+     & & & & & & & (GB/s) & \\
     \midrule
-    Full A100 & $4000\times 1000$ (20k) & 1 & $8.598 \pm 0.015$   & $9{,}304.2 \pm 15.4$  & $1.00\times$ & $100.0\%$ & $1{,}339.8$ & $69.2\%$ \\
-    Full A100 & $4000\times 1000$ (20k) & 2 & $5.544 \pm 0.009$   & $14{,}429.2 \pm 22.5$ & $1.55\times$ & $77.5\%$  & $2{,}077.8$ & $53.7\%$ \\
-    Full A100 & $8000\times 2000$ (10k) & 1 & $16.232 \pm 0.011$  & $9{,}857.5 \pm 6.7$   & $1.00\times$ & $100.0\%$ & $1{,}419.5$ & $73.4\%$ \\
-    Full A100 & $8000\times 2000$ (10k) & 2 & $8.849 \pm 0.002$   & $18{,}081.1 \pm 3.3$  & $1.83\times$ & $91.7\%$  & $2{,}603.7$ & $67.3\%$ \\
+    A100 PCIe & $4000{\times}1000$ (20k) & 1 & $8.598 \pm 0.015$   & $9{,}304 \pm 15$  & $1.00\times$ & $100.0\%$ & $1{,}340$ & $69.2\%$ \\
+    A100 PCIe & $4000{\times}1000$ (20k) & 2 & $5.544 \pm 0.009$   & $14{,}429 \pm 23$ & $1.55\times$ & $77.5\%$  & $2{,}078$ & $53.7\%$ \\
+    A100 PCIe & $8000{\times}2000$ (10k) & 1 & $16.232 \pm 0.011$  & $9{,}858 \pm 7$   & $1.00\times$ & $100.0\%$ & $1{,}420$ & $73.4\%$ \\
+    A100 PCIe & $8000{\times}2000$ (10k) & 2 & $8.849 \pm 0.002$   & $18{,}081 \pm 3$  & $1.83\times$ & $91.7\%$  & $2{,}604$ & $67.3\%$ \\
     \midrule
-    MIG \texttt{1g.10gb} & $4000\times 1000$ (20k) & 1 & $59.945 \pm 0.003$  & $1{,}334.5 \pm 0.1$ & $1.00\times$ & $100.0\%$ & $192.2$ & $79.5\%$ \\
-    MIG \texttt{1g.10gb} & $4000\times 1000$ (20k) & 2 & $31.287 \pm 0.004$  & $2{,}557.0 \pm 0.3$ & $1.92\times$ & $95.8\%$  & $368.2$ & $76.1\%$ \\
-    MIG \texttt{1g.10gb} & $8000\times 2000$ (10k) & 1 & $118.321 \pm 0.010$ & $1{,}352.3 \pm 0.1$ & $1.00\times$ & $100.0\%$ & $194.7$ & $80.5\%$ \\
-    MIG \texttt{1g.10gb} & $8000\times 2000$ (10k) & 2 & $59.860 \pm 0.021$  & $2{,}672.9 \pm 0.9$ & $1.98\times$ & $98.8\%$  & $384.9$ & $79.6\%$ \\
+    MIG \texttt{1g.10gb} & $4000{\times}1000$ (20k) & 1 & $59.945 \pm 0.003$  & $1{,}335 \pm 0$ & $1.00\times$ & $100.0\%$ & $192$ & $79.5\%$ \\
+    MIG \texttt{1g.10gb} & $4000{\times}1000$ (20k) & 2 & $31.287 \pm 0.004$  & $2{,}557 \pm 0$ & $1.92\times$ & $95.8\%$  & $368$ & $76.1\%$ \\
+    MIG \texttt{1g.10gb} & $8000{\times}2000$ (10k) & 1 & $118.321 \pm 0.010$ & $1{,}352 \pm 0$ & $1.00\times$ & $100.0\%$ & $195$ & $80.5\%$ \\
+    MIG \texttt{1g.10gb} & $8000{\times}2000$ (10k) & 2 & $59.860 \pm 0.021$  & $2{,}673 \pm 1$ & $1.98\times$ & $98.8\%$  & $385$ & $79.6\%$ \\
     \bottomrule
   \end{tabular}
 \end{table}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\linewidth]{docs/gpu_scaling.pdf}
-  \caption{Multi-GPU scaling (1 vs.\ 2 GPUs, CUDA-aware MPI, $\texttt{block}=128$) on (a) full NVIDIA A100 80GB PCIe GPUs and (b) A100 MIG \texttt{1g.10gb} slices for $4000\times 1000$ and $8000\times 2000$ grids.}
-  \label{fig:gpu-scaling}
+  \includegraphics[width=0.82\linewidth]{docs/gpu_scaling_a100.pdf}
+  \caption{Multi-GPU scaling (1 vs.\ 2 GPUs, CUDA-aware MPI, $\texttt{block}=128$) on full NVIDIA A100 80GB PCIe GPUs for $4000\times 1000$ and $8000\times 2000$ grids.}
+  \label{fig:gpu-scaling-a100}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.82\linewidth]{docs/gpu_scaling_mig.pdf}
+  \caption{Multi-GPU scaling (1 vs.\ 2 slices, CUDA-aware MPI, $\texttt{block}=128$) on fractional A100 MIG \texttt{1g.10gb} slices for $4000\times 1000$ and $8000\times 2000$ grids.}
+  \label{fig:gpu-scaling-mig}
 \end{figure}
 
 \subsection{Discussion in relation to the theory}
 
-Figure~\ref{fig:roofline} places all measured CPU and GPU results onto the FP64 Roofline models derived in Section~\ref{sec:theory} at the algorithmic arithmetic intensity $I_{\mathrm{FP64}} = 142/144 \approx 0.99\;\mathrm{FLOP/byte}$. Every measured configuration sits deeply inside the memory-bandwidth-bound region, validating the central theoretical prediction.
+Figures~\ref{fig:roofline-cpu} and~\ref{fig:roofline-gpu} place all measured CPU and GPU results onto the FP64 Roofline models derived in Section~\ref{sec:theory} at the algorithmic arithmetic intensity $I_{\mathrm{FP64}} = 142/144 \approx 0.99\;\mathrm{FLOP/byte}$. Every measured configuration sits deeply inside the memory-bandwidth-bound region, validating the central theoretical prediction.
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=\linewidth]{docs/roofline.pdf}
-  \caption{Algorithmic FP64 Roofline models ($F=142\;\mathrm{FLOPs}$, $B=144\;\mathrm{B}$, $I_{\mathrm{FP64}}=0.99\;\mathrm{FLOP/B}$) for DelftBlue hardware with measured LBM performance overlaid: (a) \texttt{compute-p1} CPU node (2$\times$ Xeon Gold 6248R, $1600\times 400$); (b) NVIDIA A100 80GB PCIe and MIG \texttt{1g.10gb} GPUs across grid sizes and GPU counts. Percentages indicate Roofline efficiency $\eta_{\mathrm{roof}}$ relative to the matched hardware ceiling.}
-  \label{fig:roofline}
+  \includegraphics[width=0.86\linewidth]{docs/roofline_cpu.pdf}
+  \caption{Algorithmic FP64 Roofline model ($F=142\;\mathrm{FLOPs}$, $B=144\;\mathrm{B}$, $I_{\mathrm{FP64}}=0.99\;\mathrm{FLOP/B}$) for a DelftBlue \texttt{compute-p1} CPU node (2$\times$ Xeon Gold 6248R, 48 cores) with measured $1600\times 400$ LBM performance from $P=1$ to $P=48$ ranks.}
+  \label{fig:roofline-cpu}
+\end{figure}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.86\linewidth]{docs/roofline_gpu.pdf}
+  \caption{Algorithmic FP64 Roofline model ($I_{\mathrm{FP64}}=0.99\;\mathrm{FLOP/B}$) for DelftBlue NVIDIA A100 80GB PCIe and MIG \texttt{1g.10gb} GPUs across grid sizes and GPU counts. Percentages indicate Roofline efficiency $\eta_{\mathrm{roof}}$ relative to the matched hardware ceiling.}
+  \label{fig:roofline-gpu}
 \end{figure}
 
 \paragraph{GPU Roofline utilisation and problem-size dependence.}
@@ -1246,6 +1274,7 @@ On \texttt{compute-p1}, the $1600\times 400$ double-buffered FP64 grid occupies 
 \paragraph{Multi-GPU scaling and the communication-to-computation ratio.}
 Comparing full A100 GPUs against MIG \texttt{1g.10gb} slices on the exact same grids provides a clean empirical test of our communication model ($V_{\mathrm{send}}/N_{\mathrm{loc}} = 6bP/N_y$, Section~\ref{sec:theory}). On $4000\times 1000$, one step on a full A100 takes only $0.430\;\mathrm{ms}$; splitting across two A100s reduces ideal compute time to $0.215\;\mathrm{ms/step}$, whereas measured time is $0.277\;\mathrm{ms/step}$---implying $\sim 0.062\;\mathrm{ms/step}$ ($62\;\mu\mathrm{s}$) of non-overlapped halo pack, \texttt{cudaDeviceSynchronize}, two \texttt{MPI\_Sendrecv} calls ($96\;\mathrm{kB}$ each), and unpack overhead, which limits 2-GPU efficiency to $77.5\%$. Doubling both dimensions to $8000\times 2000$ quadruples compute time per step ($1.623\;\mathrm{ms}$ on 1 GPU) while only doubling halo payload ($192\;\mathrm{kB}$), reducing the relative communication penalty so 2-GPU efficiency jumps to $91.7\%$ (measured overhead $\sim 73\;\mu\mathrm{s/step}$). On MIG \texttt{1g.10gb}, compute time per step is $\sim 7\times$ longer ($3.00\;\mathrm{ms}$ on $4000\times 1000$ and $11.83\;\mathrm{ms}$ on $8000\times 2000$), so the same sub-$100\;\mu\mathrm{s}$ halo cost becomes negligible and 2-slice efficiency reaches $95.8\%$ and $98.8\%$. This directly explains why communication--computation overlap (Algorithm~\ref{alg:lbm-overlap}) is most valuable on fast full A100 GPUs at moderate grid sizes or higher GPU counts ($P \ge 4$).
 
+\clearpage
 \section{Conclusions and reflection}
 \label{sec:conclusions}
 
