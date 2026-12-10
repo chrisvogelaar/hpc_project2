@@ -569,10 +569,18 @@ Porting D2Q9 LBM across CPU MPI, single-GPU CUDA, and multi-GPU MPI+CUDA demonst
 \clearpage
 \appendix
 \section{Pseudo code}
+\label{app:pseudocode}
 
-Pseudo code for 1A (one CPU) and 1B (parallelization across multiple CPUs). Highlighted lines contain MPI calls.  
+Algorithms~\ref{alg:lbm-mpi}--\ref{alg:lbm-overlap} summarise the four solvers of Section~1.1.
+Yellow highlights mark MPI calls, red marks CUDA calls, and green marks the additions for
+communication/computation overlap. Only the time-stepping loop is timed (Section~5.1).
+
+\paragraph{Parts 1A/1B: CPU MPI.}
+Algorithm~\ref{alg:lbm-mpi} (\texttt{1AB\_one\_cpu/lbm\_mpi.c}) is the sequential reference for
+$P=1$ and the multi-core solver for $P>1$.
+
 \begin{algorithm}[htbp]
-\caption{D2Q9 LBM with 1D horizontal slab decomposition. Highlighted lines are the MPI calls needed for the parallelization.}
+\caption{D2Q9 LBM with 1D horizontal slab decomposition over $P$ MPI ranks (Parts 1A/1B).}
 \label{alg:lbm-mpi}
 \begin{algorithmic}[1]
 \State \HL{\mpi{MPI\_Init}; $r \gets$ \mpi{MPI\_Comm\_rank}; $P \gets$ \mpi{MPI\_Comm\_size}}
@@ -604,10 +612,15 @@ Pseudo code for 1A (one CPU) and 1B (parallelization across multiple CPUs). High
 \end{algorithmic}
 \end{algorithm}
 
-Pseudo code for 2A. Red highlighted lines contain code neccesary for GPU parallelization using cuda.
+\paragraph{Part 2A: single GPU.}
+Algorithm~\ref{alg:lbm-cuda} (\texttt{2A\_one\_GPU/lbm\_cuda\_1gpu.cu}) maps one CUDA thread to
+each cell and keeps all data on the GPU; $|\mathbf{u}|$ is copied to the host once, after timing.
+
 \begin{algorithm}[htbp]
-\caption{D2Q9 LBM on a single GPU with CUDA. Highlighted lines are the CUDA calls needed for the GPU parallelization.}
+\caption{D2Q9 LBM on a single GPU with CUDA (Part 2A).}
 \label{alg:lbm-cuda}
+\caption{D2Q9 LBM with 1D horizontal slab decomposition. Highlighted lines are the MPI calls needed for the parallelization.}
+\label{alg:lbm-mpi}
 \begin{algorithmic}[1]
 \Statex \textit{// Host (CPU)}
 \State Read $n_x, n_y, N_{\text{steps}}, \text{Re}$; \ $\tau \gets 3 u_{\text{in}} D / \text{Re} + \tfrac{1}{2}$
@@ -637,6 +650,58 @@ Pseudo code for 2A. Red highlighted lines contain code neccesary for GPU paralle
     \State $B[i][y][x] \gets f_i$
 \EndProcedure
 \end{algorithmic}
+\end{algorithm}
+
+\paragraph{Parts 2B/2B2: multiple GPUs.}
+Algorithm~\ref{alg:lbm-mpi-cuda} (\texttt{lbm\_mpi\_cuda.cu}) combines
+Algorithms~\ref{alg:lbm-mpi} and~\ref{alg:lbm-cuda}: one MPI rank per GPU, exchanging packed
+three-population halos with host-staged or CUDA-aware MPI.
+
+\begin{algorithm}[htbp]
+\caption{D2Q9 LBM on multiple GPUs with MPI + CUDA (Parts 2B/2B2; one rank per GPU, horizontal slabs).}
+\label{alg:lbm-mpi-cuda}
+% ... algorithm body unchanged ...
+\end{algorithm}
+
+\paragraph{Communication/computation overlap.}
+With \texttt{overlap = 1}, Algorithm~\ref{alg:lbm-overlap} replaces lines~12--14 of
+Algorithm~\ref{alg:lbm-mpi-cuda}: interior rows are updated while the halo is exchanged
+(Figure~\ref{fig:overlap-timeline}, Equation~(9)).
+
+\begin{algorithm}[htbp]
+\caption{One time step with communication/computation overlap (\texttt{overlap = 1}) on each MPI rank.}
+\label{alg:lbm-overlap}
+% ... algorithm body unchanged ...
+\end{algorithm}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=\linewidth]{docs/overlap_timeline.pdf}
+  \caption{One time step on one rank without (top) and with (bottom) overlap
+           (Algorithm~\ref{alg:lbm-overlap}); durations are illustrative.}
+  \label{fig:overlap-timeline}
+\end{figure}
+
+
+
+
+
+
+
+
+
+
+
+
+
+Pseudo code for 1A (one CPU) and 1B (parallelization across multiple CPUs). Highlighted lines contain MPI calls.  
+
+
+Pseudo code for 2A. Red highlighted lines contain code neccesary for GPU parallelization using cuda.
+\begin{algorithm}[htbp]
+\caption{D2Q9 LBM on a single GPU with CUDA. Highlighted lines are the CUDA calls needed for the GPU parallelization.}
+\label{alg:lbm-cuda}
+
 \end{algorithm}
 
 Notes:
