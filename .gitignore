@@ -1,0 +1,20 @@
+cat > .gitignore << 'EOF'
+# executables
+lbm_mpi
+lbm_cuda
+test_gpu
+lbm_cuda_1gpu
+*.x
+*.o
+
+# simulation / job output
+*.dat
+*.log
+slurm-*.out
+test*.sh
+
+# Python
+__pycache__/
+myenv/
+.venv/
+EOF

@@ -1,0 +1,5 @@
+CPU strong-scaling benchmark: 800x200, 5000 steps, 5 repetitions
+Results: /home/dabouwer/hpc_project2/1AB_one_cpu/benchmark_results/cpu_1553491
+Warmup: ranks=1
+Run: ranks=1 repeat=1/5
+Run: ranks=1 repeat=2/5

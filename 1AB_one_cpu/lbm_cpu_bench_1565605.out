@@ -1,0 +1,70 @@
+CPU strong-scaling benchmark: 1600x400, 5000 steps, 5 repetitions
+Results: /home/dabouwer/hpc_project2/1AB_one_cpu/benchmark_results/cpu_1565605
+Warmup: ranks=1
+Run: ranks=1 repeat=1/5
+Run: ranks=1 repeat=2/5
+Run: ranks=1 repeat=3/5
+Run: ranks=1 repeat=4/5
+Run: ranks=1 repeat=5/5
+Warmup: ranks=2
+Run: ranks=2 repeat=1/5
+Run: ranks=2 repeat=2/5
+Run: ranks=2 repeat=3/5
+Run: ranks=2 repeat=4/5
+Run: ranks=2 repeat=5/5
+Warmup: ranks=4
+Run: ranks=4 repeat=1/5
+Run: ranks=4 repeat=2/5
+Run: ranks=4 repeat=3/5
+Run: ranks=4 repeat=4/5
+Run: ranks=4 repeat=5/5
+Warmup: ranks=6
+Run: ranks=6 repeat=1/5
+Run: ranks=6 repeat=2/5
+Run: ranks=6 repeat=3/5
+Run: ranks=6 repeat=4/5
+Run: ranks=6 repeat=5/5
+Warmup: ranks=8
+Run: ranks=8 repeat=1/5
+Run: ranks=8 repeat=2/5
+Run: ranks=8 repeat=3/5
+Run: ranks=8 repeat=4/5
+Run: ranks=8 repeat=5/5
+Warmup: ranks=10
+Run: ranks=10 repeat=1/5
+Run: ranks=10 repeat=2/5
+Run: ranks=10 repeat=3/5
+Run: ranks=10 repeat=4/5
+Run: ranks=10 repeat=5/5
+Warmup: ranks=12
+Run: ranks=12 repeat=1/5
+Run: ranks=12 repeat=2/5
+Run: ranks=12 repeat=3/5
+Run: ranks=12 repeat=4/5
+Run: ranks=12 repeat=5/5
+Warmup: ranks=14
+Run: ranks=14 repeat=1/5
+Run: ranks=14 repeat=2/5
+Run: ranks=14 repeat=3/5
+Run: ranks=14 repeat=4/5
+Run: ranks=14 repeat=5/5
+Warmup: ranks=16
+Run: ranks=16 repeat=1/5
+Run: ranks=16 repeat=2/5
+Run: ranks=16 repeat=3/5
+Run: ranks=16 repeat=4/5
+Run: ranks=16 repeat=5/5
+Warmup: ranks=32
+Run: ranks=32 repeat=1/5
+Run: ranks=32 repeat=2/5
+Run: ranks=32 repeat=3/5
+Run: ranks=32 repeat=4/5
+Run: ranks=32 repeat=5/5
+Warmup: ranks=48
+Run: ranks=48 repeat=1/5
+Run: ranks=48 repeat=2/5
+Run: ranks=48 repeat=3/5
+Run: ranks=48 repeat=4/5
+Run: ranks=48 repeat=5/5
+Benchmark complete. CSV summary: /home/dabouwer/hpc_project2/1AB_one_cpu/benchmark_results/cpu_1565605/summary.csv
+/var/spool/slurmd/job1565605/slurm_script: line 77: EOF: command not found

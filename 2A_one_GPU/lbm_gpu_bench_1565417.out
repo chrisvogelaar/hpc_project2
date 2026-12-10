@@ -1,0 +1,35 @@
+name
+NVIDIA A100 80GB PCIe
+GPU block-size benchmark: 1600x400, 5000 steps, 5 repetitions
+Results: /home/dabouwer/hpc_project2/2A_one_GPU/benchmark_results/gpu_1565417
+Warmup: block=32
+Run: block=32 repeat=1/5
+Run: block=32 repeat=2/5
+Run: block=32 repeat=3/5
+Run: block=32 repeat=4/5
+Run: block=32 repeat=5/5
+Warmup: block=64
+Run: block=64 repeat=1/5
+Run: block=64 repeat=2/5
+Run: block=64 repeat=3/5
+Run: block=64 repeat=4/5
+Run: block=64 repeat=5/5
+Warmup: block=128
+Run: block=128 repeat=1/5
+Run: block=128 repeat=2/5
+Run: block=128 repeat=3/5
+Run: block=128 repeat=4/5
+Run: block=128 repeat=5/5
+Warmup: block=256
+Run: block=256 repeat=1/5
+Run: block=256 repeat=2/5
+Run: block=256 repeat=3/5
+Run: block=256 repeat=4/5
+Run: block=256 repeat=5/5
+Warmup: block=512
+Run: block=512 repeat=1/5
+Run: block=512 repeat=2/5
+Run: block=512 repeat=3/5
+Run: block=512 repeat=4/5
+Run: block=512 repeat=5/5
+Benchmark complete. CSV summary: /home/dabouwer/hpc_project2/2A_one_GPU/benchmark_results/gpu_1565417/summary.csv
