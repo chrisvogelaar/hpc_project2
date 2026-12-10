@@ -85,12 +85,14 @@ int main(int argc, char **argv) {
 
     for (int it = 0; it < warmup; it++) {
         for (size_t i = 0; i < n_loc; i++) a[i] = b[i] + scalar * c[i];
+        __asm__ __volatile__("" : : "r"(a), "r"(b), "r"(c) : "memory");
     }
 
     MPI_Barrier(MPI_COMM_WORLD);
     double t0 = MPI_Wtime();
     for (int it = 0; it < iters; it++) {
         for (size_t i = 0; i < n_loc; i++) a[i] = b[i] + scalar * c[i];
+        __asm__ __volatile__("" : : "r"(a), "r"(b), "r"(c) : "memory");
     }
     double t_loc = MPI_Wtime() - t0;
     double t_max = 0.0;

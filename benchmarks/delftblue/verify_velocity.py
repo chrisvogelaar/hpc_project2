@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Pointwise verification of velocity magnitude |u| fields (velocity*.dat)
-against the sequential CPU reference (P=1).
+against the sequential CPU reference (P=1). Pure Python stdlib (no numpy needed).
 
 Computes over all fluid cells (excluding the circular cylinder mask):
   - Relative discrete L2 error:  ||u - u_ref||_2 / ||u_ref||_2
@@ -9,30 +9,29 @@ Computes over all fluid cells (excluding the circular cylinder mask):
   - Maximum velocity magnitude on solid cells (should be 0.0)
 
 Usage:
-  python3 verify_velocity.py path/to/velocity_cpu_p1.dat path/to/velocity_*.dat
+  python3 verify_velocity.py path/to/velocity_cpu_p1.dat path/to/velocity_*.dat [--latex]
 """
 
 import argparse
 import math
 import pathlib
 import sys
-import numpy as np
 
 
-def load_velocity(path: pathlib.Path) -> np.ndarray:
-    arr = np.loadtxt(path, dtype=np.float64)
-    if arr.ndim != 2:
-        raise ValueError(f"{path}: expected 2D array (ny x nx), got shape {arr.shape}")
-    return arr
-
-
-def build_solid_mask(ny: int, nx: int) -> np.ndarray:
-    """Exact cylinder solid mask matching lbm_mpi.c / lbm_cuda_1gpu.cu / lbm_mpi_cuda.cu."""
-    cx = nx / 5.0
-    cy = ny / 2.0
-    r = ny / 10.0
-    y, x = np.ogrid[:ny, :nx]
-    return ((x - cx) ** 2 + (y - cy) ** 2) <= (r * r)
+def load_velocity(path: pathlib.Path):
+    rows = []
+    with path.open("r", encoding="utf-8") as f:
+        for line in f:
+            parts = line.split()
+            if parts:
+                rows.append([float(x) for x in parts])
+    if not rows:
+        raise ValueError(f"{path}: empty file")
+    nx = len(rows[0])
+    for y, row in enumerate(rows):
+        if len(row) != nx:
+            raise ValueError(f"{path}: row {y} has {len(row)} cols, expected {nx}")
+    return rows, len(rows), nx
 
 
 def main() -> int:
@@ -42,44 +41,82 @@ def main() -> int:
     parser.add_argument("--latex", action="store_true", help="Also print a LaTeX table snippet")
     args = parser.parse_args()
 
-    ref = load_velocity(args.reference)
-    ny, nx = ref.shape
-    solid = build_solid_mask(ny, nx)
-    fluid = ~solid
+    ref, ny, nx = load_velocity(args.reference)
+    cx = nx / 5.0
+    cy = ny / 2.0
+    r2 = (ny / 10.0) ** 2
 
-    ref_fluid = ref[fluid]
-    ref_l2 = float(np.linalg.norm(ref_fluid))
-    ref_max = float(np.max(ref_fluid))
+    solid_mask = []
+    ref_sq_sum = 0.0
+    ref_max = 0.0
+    n_fluid = 0
+    n_solid = 0
+    for y in range(ny):
+        dy2 = (y - cy) ** 2
+        row_mask = []
+        ref_row = ref[y]
+        for x in range(nx):
+            is_solid = ((x - cx) ** 2 + dy2) <= r2
+            row_mask.append(is_solid)
+            if is_solid:
+                n_solid += 1
+            else:
+                v = ref_row[x]
+                ref_sq_sum += v * v
+                if v > ref_max:
+                    ref_max = v
+                n_fluid += 1
+        solid_mask.append(row_mask)
 
-    print(f"Reference: {args.reference}  (grid={nx}x{ny}, fluid_cells={int(fluid.sum())}, "
-          f"solid_cells={int(solid.sum())}, max|u|_ref={ref_max:.6e})")
+    ref_l2 = math.sqrt(ref_sq_sum)
+
+    print(f"Reference: {args.reference}  (grid={nx}x{ny}, fluid_cells={n_fluid}, "
+          f"solid_cells={n_solid}, max|u|_ref={ref_max:.6e})")
     print("Note: velocity.dat is written with %.5e formatting (~1e-5 relative text precision floor).\n")
 
     header = f"{'Candidate':<36} {'eps_2,|u|':>12} {'eps_inf,|u|':>12} {'max|u|_solid':>13} {'exact_eq':>9}"
     print(header)
     print("-" * len(header))
 
-    rows = []
+    results = []
     for cand_path in args.candidates:
         if cand_path.resolve() == args.reference.resolve():
             continue
-        cand = load_velocity(cand_path)
-        if cand.shape != ref.shape:
-            print(f"{cand_path.name:<36} SHAPE MISMATCH: {cand.shape} vs {ref.shape}")
+        cand, cny, cnx = load_velocity(cand_path)
+        if (cny, cnx) != (ny, nx):
+            print(f"{cand_path.name:<36} SHAPE MISMATCH: ({cny},{cnx}) vs ({ny},{nx})")
             continue
 
-        diff = cand[fluid] - ref_fluid
-        l2_rel = float(np.linalg.norm(diff) / ref_l2) if ref_l2 > 0 else math.nan
-        linf_abs = float(np.max(np.abs(diff)))
-        solid_max = float(np.max(np.abs(cand[solid]))) if np.any(solid) else 0.0
-        exact = bool(np.array_equal(cand, ref))
+        diff_sq = 0.0
+        linf_abs = 0.0
+        solid_max = 0.0
+        exact = True
+        for y in range(ny):
+            r_row = ref[y]
+            c_row = cand[y]
+            m_row = solid_mask[y]
+            for x in range(nx):
+                cv = c_row[x]
+                rv = r_row[x]
+                if cv != rv:
+                    exact = False
+                if m_row[x]:
+                    ac = abs(cv)
+                    if ac > solid_max:
+                        solid_max = ac
+                else:
+                    d = abs(cv - rv)
+                    diff_sq += d * d
+                    if d > linf_abs:
+                        linf_abs = d
 
+        l2_rel = math.sqrt(diff_sq) / ref_l2 if ref_l2 > 0 else math.nan
         print(f"{cand_path.name:<36} {l2_rel:12.3e} {linf_abs:12.3e} {solid_max:13.3e} {str(exact):>9}")
-        rows.append((cand_path.name, l2_rel, linf_abs, solid_max))
+        results.append((cand_path.name, l2_rel, linf_abs, solid_max))
 
-    if args.latex and rows:
+    if args.latex and results:
         print("\n% LaTeX rows:")
-        for name, l2_rel, linf_abs, solid_max in rows:
+        for name, l2_rel, linf_abs, solid_max in results:
             esc = name.replace("_", r"\_")
             print(f"\\texttt{{{esc}}} & ${l2_rel:.2e}$ & ${linf_abs:.2e}$ & ${solid_max:.1e}$ \\\\")
 
