@@ -41,12 +41,21 @@
 
 \lstdefinestyle{cstyle}{
   language=C,
-  basicstyle=\ttfamily\small,
+  morekeywords={__global__,__device__,__constant__,__host__,__restrict__,cudaError_t,dim3,size_t,bool,template,constexpr},
+  basicstyle=\ttfamily\scriptsize,
+  keywordstyle=\color{blue!65!black}\bfseries,
+  commentstyle=\color{draftgray}\itshape,
+  stringstyle=\color{red!55!black},
   numbers=left,
   numberstyle=\tiny\color{draftgray},
+  numbersep=6pt,
+  xleftmargin=1.8em,
+  framexleftmargin=1.5em,
   frame=single,
+  rulecolor=\color{gray!45},
   breaklines=true,
   showstringspaces=false,
+  captionpos=t,
   tabsize=2
 }
 
@@ -801,16 +810,26 @@ Algorithm~\ref{alg:lbm-mpi-cuda}: interior rows are updated while the halo is ex
 
 \clearpage
 \section{Source code}
-The complete source files are submitted in the companion code archive and can be included directly in Overleaf by placing the repository source folders in the project root and uncommenting the listings below (each starting on a new page):
-% \clearpage
-% \lstinputlisting[style=cstyle,caption={\texttt{1AB\_one\_cpu/lbm\_mpi.c}}]{1AB_one_cpu/lbm_mpi.c}
-% \clearpage
-% \lstinputlisting[style=cstyle,caption={\texttt{2A\_one\_GPU/lbm\_cuda\_1gpu.cu}}]{2A_one_GPU/lbm_cuda_1gpu.cu}
-% \clearpage
-% \lstinputlisting[style=cstyle,caption={\texttt{2B2\_cuda\_aware\_MPI/lbm\_mpi\_cuda.cu}}]{2B2_cuda\_aware\_MPI/lbm\_mpi\_cuda.cu}
-% \clearpage
-% \lstinputlisting[style=cstyle,caption={\texttt{2B3\_aos\_soa/lbm\_mpi\_cuda\_modular}}]{2B3_aos\_soa/lbm\_mpi\_cuda\_modular}
-% \clearpage
-% \lstinputlisting[style=cstyle,language=Python,caption={\texttt{plot\_velocity.py}}]{plot_velocity.py}
+\label{app:source-code}
+This appendix includes the complete source code for the four solver variants evaluated in this report and the post-processing visualisation script (the host-staged file \texttt{2B\_multiple\_gpus/lbm\_mpi\_cuda.cu} is identical to \texttt{2B2\_cuda\_aware\_MPI/lbm\_mpi\_cuda.cu}, toggled at compile time via \texttt{-DCUDA\_AWARE}).
+
+\subsection{Multi-core CPU MPI solver (\texttt{1AB\_one\_cpu/lbm\_mpi.c})}
+\lstinputlisting[style=cstyle,caption={\texttt{1AB\_one\_cpu/lbm\_mpi.c}: sequential ($P=1$) and multi-core CPU MPI solver.}]{1AB_one_cpu/lbm_mpi.c}
+
+\clearpage
+\subsection{Single-GPU CUDA solver (\texttt{2A\_one\_GPU/lbm\_cuda\_1gpu.cu})}
+\lstinputlisting[style=cstyle,caption={\texttt{2A\_one\_GPU/lbm\_cuda\_1gpu.cu}: single-GPU fused SoA CUDA solver.}]{2A_one_GPU/lbm_cuda_1gpu.cu}
+
+\clearpage
+\subsection{Multi-GPU MPI+CUDA solver (\texttt{2B2\_cuda\_aware\_MPI/lbm\_mpi\_cuda.cu})}
+\lstinputlisting[style=cstyle,caption={\texttt{2B2\_cuda\_aware\_MPI/lbm\_mpi\_cuda.cu}: multi-GPU MPI+CUDA solver (host-staged and \texttt{-DCUDA\_AWARE}).}]{2B2_cuda_aware_MPI/lbm_mpi_cuda.cu}
+
+\clearpage
+\subsection{Modular SoA/AoS MPI+CUDA solver (\texttt{2B3\_aos\_soa/lbm\_mpi\_cuda\_modular})}
+\lstinputlisting[style=cstyle,language=C++,caption={\texttt{2B3\_aos\_soa/lbm\_mpi\_cuda\_modular}: compile-time-templated SoA/AoS multi-GPU MPI+CUDA solver.}]{2B3_aos_soa/lbm_mpi_cuda_modular}
+
+\clearpage
+\subsection{Velocity field visualisation script (\texttt{plot\_velocity.py})}
+\lstinputlisting[style=cstyle,language=Python,caption={\texttt{plot\_velocity.py}: Python post-processing script for rendering $|\mathbf{u}|$ from \texttt{velocity.dat}.}]{plot_velocity.py}
 
 \end{document}
