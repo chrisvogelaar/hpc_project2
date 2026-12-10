@@ -1,0 +1,976 @@
+### Starting TaskPrologue of job 1525929 on h11-24 at Thu Dec  3 06:51:33 AM CET 2026
+Running on cores 0-127 with governor ondemand
+Thu Dec  3 06:51:33 2026       
++-----------------------------------------------------------------------------------------+
+| NVIDIA-SMI 620.70.06              KMD Version: 620.70.06     CUDA UMD Version: 13.5     |
++-----------------------------------------+------------------------+----------------------+
+| GPU  Name                 Persistence-M | Bus-Id          Disp.A | Volatile Uncorr. ECC |
+| Fan  Temp   Perf          Pwr:Usage/Cap |           Memory-Usage | GPU-Util  Compute M. |
+|                                         |                        |               MIG M. |
+|=========================================+========================+======================|
+|   0  NVIDIA H100                    On  |   00000000:06:00.0 Off |                    0 |
+| N/A   42C    P0             70W /  500W |       0MiB /  95830MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+|   1  NVIDIA H100                    On  |   00000000:26:00.0 Off |                    0 |
+| N/A   41C    P0             70W /  500W |       0MiB /  95830MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+|   2  NVIDIA H100                    On  |   00000000:A6:00.0 Off |                    0 |
+| N/A   46C    P0             72W /  500W |       0MiB /  95830MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+|   3  NVIDIA H100                    On  |   00000000:C6:00.0 Off |                    0 |
+| N/A   41C    P0             69W /  500W |       0MiB /  95830MiB |      0%      Default |
+|                                         |                        |             Disabled |
++-----------------------------------------+------------------------+----------------------+
+
++-----------------------------------------------------------------------------------------+
+| Processes:                                                                              |
+|  GPU   GI   CI              PID   Type   Process name                        GPU Memory |
+|        ID   ID                                                               Usage      |
+|=========================================================================================|
+|  No running processes found                                                             |
++-----------------------------------------------------------------------------------------+
+### Finished TaskPrologue
+
+Loading cuda/13.4.1
+  ERROR: Module cannot be loaded due to a conflict.
+    HINT: Might try "module unload cuda/13.0.2" first.
+NVIDIA H100
+NVIDIA H100
+NVIDIA H100
+NVIDIA H100
+=== strong P=1 nodes=1 8000x2000 steps=10000 layout=soa split=y overlap=0 rep=1 ===
+rank 0: x 0-7999, y 0-1999 on NVIDIA H100 (device 0)
+time 12.418 s   12884.4 MLUPS (12884.4 per GPU)   total mass 15882014.222768
+=== weak P=1 nodes=1 4000x1000 steps=40000 layout=soa split=y overlap=0 rep=1 ===
+rank 0: x 0-3999, y 0-999 on NVIDIA H100 (device 0)
+time 13.251 s   12074.4 MLUPS (12074.4 per GPU)   total mass 3988814.740272
+=== strong P=1 nodes=1 8000x2000 steps=10000 layout=soa split=y overlap=0 rep=2 ===
+rank 0: x 0-7999, y 0-1999 on NVIDIA H100 (device 0)
+time 12.420 s   12882.7 MLUPS (12882.7 per GPU)   total mass 15882014.222768
+=== weak P=1 nodes=1 4000x1000 steps=40000 layout=soa split=y overlap=0 rep=2 ===
+rank 0: x 0-3999, y 0-999 on NVIDIA H100 (device 0)
+time 13.250 s   12075.5 MLUPS (12075.5 per GPU)   total mass 3988814.740272
+=== strong P=1 nodes=1 8000x2000 steps=10000 layout=soa split=y overlap=0 rep=3 ===
+rank 0: x 0-7999, y 0-1999 on NVIDIA H100 (device 0)
+time 12.415 s   12888.0 MLUPS (12888.0 per GPU)   total mass 15882014.222768
+=== weak P=1 nodes=1 4000x1000 steps=40000 layout=soa split=y overlap=0 rep=3 ===
+rank 0: x 0-3999, y 0-999 on NVIDIA H100 (device 0)
+time 13.265 s   12061.7 MLUPS (12061.7 per GPU)   total mass 3988814.740272
+=== strong P=1 nodes=1 8000x2000 steps=10000 layout=soa split=y overlap=1 rep=1 ===
+rank 0: x 0-7999, y 0-1999 on NVIDIA H100 (device 0)
+time 12.452 s   12849.7 MLUPS (12849.7 per GPU)   total mass 15882014.222768
+=== weak P=1 nodes=1 4000x1000 steps=40000 layout=soa split=y overlap=1 rep=1 ===
+rank 0: x 0-3999, y 0-999 on NVIDIA H100 (device 0)
+time 13.543 s   11814.5 MLUPS (11814.5 per GPU)   total mass 3988814.740272
+=== strong P=1 nodes=1 8000x2000 steps=10000 layout=soa split=y overlap=1 rep=2 ===
+rank 0: x 0-7999, y 0-1999 on NVIDIA H100 (device 0)
+time 12.474 s   12826.6 MLUPS (12826.6 per GPU)   total mass 15882014.222768
+=== weak P=1 nodes=1 4000x1000 steps=40000 layout=soa split=y overlap=1 rep=2 ===
+rank 0: x 0-3999, y 0-999 on NVIDIA H100 (device 0)
+time 13.600 s   11764.4 MLUPS (11764.4 per GPU)   total mass 3988814.740272
+=== strong P=1 nodes=1 8000x2000 steps=10000 layout=soa split=y overlap=1 rep=3 ===
+rank 0: x 0-7999, y 0-1999 on NVIDIA H100 (device 0)
+time 12.445 s   12856.5 MLUPS (12856.5 per GPU)   total mass 15882014.222768
+=== weak P=1 nodes=1 4000x1000 steps=40000 layout=soa split=y overlap=1 rep=3 ===
+rank 0: x 0-3999, y 0-999 on NVIDIA H100 (device 0)
+time 13.594 s   11769.8 MLUPS (11769.8 per GPU)   total mass 3988814.740272
+=== strong P=1 nodes=1 8000x2000 steps=10000 layout=soa split=x overlap=0 rep=1 ===
+rank 0: x 0-7999, y 0-1999 on NVIDIA H100 (device 0)
+time 12.423 s   12879.6 MLUPS (12879.6 per GPU)   total mass 15882014.222768
+=== weak P=1 nodes=1 4000x1000 steps=40000 layout=soa split=x overlap=0 rep=1 ===
+rank 0: x 0-3999, y 0-999 on NVIDIA H100 (device 0)
+time 13.297 s   12033.0 MLUPS (12033.0 per GPU)   total mass 3988814.740272
+=== strong P=1 nodes=1 8000x2000 steps=10000 layout=soa split=x overlap=0 rep=2 ===
+rank 0: x 0-7999, y 0-1999 on NVIDIA H100 (device 0)
+time 12.424 s   12878.6 MLUPS (12878.6 per GPU)   total mass 15882014.222768
+=== weak P=1 nodes=1 4000x1000 steps=40000 layout=soa split=x overlap=0 rep=2 ===
+rank 0: x 0-3999, y 0-999 on NVIDIA H100 (device 0)
+time 13.324 s   12008.5 MLUPS (12008.5 per GPU)   total mass 3988814.740272
+=== strong P=1 nodes=1 8000x2000 steps=10000 layout=soa split=x overlap=0 rep=3 ===
+rank 0: x 0-7999, y 0-1999 on NVIDIA H100 (device 0)
+time 12.420 s   12882.0 MLUPS (12882.0 per GPU)   total mass 15882014.222768
+=== weak P=1 nodes=1 4000x1000 steps=40000 layout=soa split=x overlap=0 rep=3 ===
+rank 0: x 0-3999, y 0-999 on NVIDIA H100 (device 0)
+time 13.288 s   12041.0 MLUPS (12041.0 per GPU)   total mass 3988814.740272
+=== strong P=1 nodes=1 8000x2000 steps=10000 layout=soa split=x overlap=1 rep=1 ===
+rank 0: x 0-7999, y 0-1999 on NVIDIA H100 (device 0)
+time 12.448 s   12853.7 MLUPS (12853.7 per GPU)   total mass 15882014.222768
+=== weak P=1 nodes=1 4000x1000 steps=40000 layout=soa split=x overlap=1 rep=1 ===
+rank 0: x 0-3999, y 0-999 on NVIDIA H100 (device 0)
+time 13.367 s   11969.6 MLUPS (11969.6 per GPU)   total mass 3988814.740272
+=== strong P=1 nodes=1 8000x2000 steps=10000 layout=soa split=x overlap=1 rep=2 ===
+rank 0: x 0-7999, y 0-1999 on NVIDIA H100 (device 0)
+time 12.479 s   12821.2 MLUPS (12821.2 per GPU)   total mass 15882014.222768
+=== weak P=1 nodes=1 4000x1000 steps=40000 layout=soa split=x overlap=1 rep=2 ===
+rank 0: x 0-3999, y 0-999 on NVIDIA H100 (device 0)
+time 13.392 s   11947.1 MLUPS (11947.1 per GPU)   total mass 3988814.740272
+=== strong P=1 nodes=1 8000x2000 steps=10000 layout=soa split=x overlap=1 rep=3 ===
+rank 0: x 0-7999, y 0-1999 on NVIDIA H100 (device 0)
+time 12.449 s   12852.1 MLUPS (12852.1 per GPU)   total mass 15882014.222768
+=== weak P=1 nodes=1 4000x1000 steps=40000 layout=soa split=x overlap=1 rep=3 ===
+rank 0: x 0-3999, y 0-999 on NVIDIA H100 (device 0)
+time 13.447 s   11898.6 MLUPS (11898.6 per GPU)   total mass 3988814.740272
+=== strong P=2 nodes=1 8000x2000 steps=20000 layout=soa split=y overlap=0 rep=1 ===
+rank 0: x 0-7999, y 0-999 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 1000-1999 on NVIDIA H100 (device 1)
+time 13.348 s   23973.0 MLUPS (11986.5 per GPU)   total mass 15915879.989695
+=== weak P=2 nodes=1 5657x1414 steps=40000 layout=soa split=y overlap=0 rep=1 ===
+rank 0: x 0-5656, y 0-706 on NVIDIA H100 (device 0)
+rank 1: x 0-5656, y 707-1413 on NVIDIA H100 (device 1)
+time 14.270 s   22422.4 MLUPS (11211.2 per GPU)   total mass 7969416.815918
+=== strong P=2 nodes=1 8000x2000 steps=20000 layout=soa split=y overlap=0 rep=2 ===
+rank 0: x 0-7999, y 0-999 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 1000-1999 on NVIDIA H100 (device 1)
+time 13.347 s   23975.9 MLUPS (11988.0 per GPU)   total mass 15915879.989695
+=== weak P=2 nodes=1 5657x1414 steps=40000 layout=soa split=y overlap=0 rep=2 ===
+rank 0: x 0-5656, y 0-706 on NVIDIA H100 (device 0)
+rank 1: x 0-5656, y 707-1413 on NVIDIA H100 (device 1)
+time 14.257 s   22443.0 MLUPS (11221.5 per GPU)   total mass 7969416.815918
+=== strong P=2 nodes=1 8000x2000 steps=20000 layout=soa split=y overlap=0 rep=3 ===
+rank 0: x 0-7999, y 0-999 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 1000-1999 on NVIDIA H100 (device 1)
+time 13.347 s   23976.0 MLUPS (11988.0 per GPU)   total mass 15915879.989695
+=== weak P=2 nodes=1 5657x1414 steps=40000 layout=soa split=y overlap=0 rep=3 ===
+rank 0: x 0-5656, y 0-706 on NVIDIA H100 (device 0)
+rank 1: x 0-5656, y 707-1413 on NVIDIA H100 (device 1)
+time 14.261 s   22436.3 MLUPS (11218.1 per GPU)   total mass 7969416.815918
+=== strong P=2 nodes=1 8000x2000 steps=20000 layout=soa split=y overlap=1 rep=1 ===
+rank 0: x 0-7999, y 0-999 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 1000-1999 on NVIDIA H100 (device 1)
+time 13.145 s   24343.9 MLUPS (12171.9 per GPU)   total mass 15915879.989695
+=== weak P=2 nodes=1 5657x1414 steps=40000 layout=soa split=y overlap=1 rep=1 ===
+rank 0: x 0-5656, y 0-706 on NVIDIA H100 (device 0)
+rank 1: x 0-5656, y 707-1413 on NVIDIA H100 (device 1)
+time 14.143 s   22622.6 MLUPS (11311.3 per GPU)   total mass 7969416.815918
+=== strong P=2 nodes=1 8000x2000 steps=20000 layout=soa split=y overlap=1 rep=2 ===
+rank 0: x 0-7999, y 0-999 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 1000-1999 on NVIDIA H100 (device 1)
+time 13.102 s   24423.5 MLUPS (12211.8 per GPU)   total mass 15915879.989695
+=== weak P=2 nodes=1 5657x1414 steps=40000 layout=soa split=y overlap=1 rep=2 ===
+rank 0: x 0-5656, y 0-706 on NVIDIA H100 (device 0)
+rank 1: x 0-5656, y 707-1413 on NVIDIA H100 (device 1)
+time 14.152 s   22609.5 MLUPS (11304.8 per GPU)   total mass 7969416.815918
+=== strong P=2 nodes=1 8000x2000 steps=20000 layout=soa split=y overlap=1 rep=3 ===
+rank 0: x 0-7999, y 0-999 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 1000-1999 on NVIDIA H100 (device 1)
+time 13.092 s   24442.9 MLUPS (12221.5 per GPU)   total mass 15915879.989695
+=== weak P=2 nodes=1 5657x1414 steps=40000 layout=soa split=y overlap=1 rep=3 ===
+rank 0: x 0-5656, y 0-706 on NVIDIA H100 (device 0)
+rank 1: x 0-5656, y 707-1413 on NVIDIA H100 (device 1)
+time 14.125 s   22651.5 MLUPS (11325.7 per GPU)   total mass 7969416.815918
+=== strong P=2 nodes=1 8000x2000 steps=20000 layout=soa split=x overlap=0 rep=1 ===
+rank 0: x 0-3999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 4000-7999, y 0-1999 on NVIDIA H100 (device 1)
+time 13.459 s   23775.7 MLUPS (11887.8 per GPU)   total mass 15915879.989696
+=== weak P=2 nodes=1 5657x1414 steps=40000 layout=soa split=x overlap=0 rep=1 ===
+rank 0: x 0-2828, y 0-1413 on NVIDIA H100 (device 0)
+rank 1: x 2829-5656, y 0-1413 on NVIDIA H100 (device 1)
+time 14.378 s   22252.9 MLUPS (11126.5 per GPU)   total mass 7969416.815918
+=== strong P=2 nodes=1 8000x2000 steps=20000 layout=soa split=x overlap=0 rep=2 ===
+rank 0: x 0-3999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 4000-7999, y 0-1999 on NVIDIA H100 (device 1)
+time 13.458 s   23778.3 MLUPS (11889.1 per GPU)   total mass 15915879.989696
+=== weak P=2 nodes=1 5657x1414 steps=40000 layout=soa split=x overlap=0 rep=2 ===
+rank 0: x 0-2828, y 0-1413 on NVIDIA H100 (device 0)
+rank 1: x 2829-5656, y 0-1413 on NVIDIA H100 (device 1)
+time 14.367 s   22270.4 MLUPS (11135.2 per GPU)   total mass 7969416.815918
+=== strong P=2 nodes=1 8000x2000 steps=20000 layout=soa split=x overlap=0 rep=3 ===
+rank 0: x 0-3999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 4000-7999, y 0-1999 on NVIDIA H100 (device 1)
+time 13.520 s   23668.6 MLUPS (11834.3 per GPU)   total mass 15915879.989696
+=== weak P=2 nodes=1 5657x1414 steps=40000 layout=soa split=x overlap=0 rep=3 ===
+rank 0: x 0-2828, y 0-1413 on NVIDIA H100 (device 0)
+rank 1: x 2829-5656, y 0-1413 on NVIDIA H100 (device 1)
+time 14.383 s   22245.4 MLUPS (11122.7 per GPU)   total mass 7969416.815918
+=== strong P=2 nodes=1 8000x2000 steps=20000 layout=soa split=x overlap=1 rep=1 ===
+rank 0: x 0-3999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 4000-7999, y 0-1999 on NVIDIA H100 (device 1)
+time 13.106 s   24416.5 MLUPS (12208.2 per GPU)   total mass 15915879.989696
+=== weak P=2 nodes=1 5657x1414 steps=40000 layout=soa split=x overlap=1 rep=1 ===
+rank 0: x 0-2828, y 0-1413 on NVIDIA H100 (device 0)
+rank 1: x 2829-5656, y 0-1413 on NVIDIA H100 (device 1)
+time 14.012 s   22834.8 MLUPS (11417.4 per GPU)   total mass 7969416.815918
+=== strong P=2 nodes=1 8000x2000 steps=20000 layout=soa split=x overlap=1 rep=2 ===
+rank 0: x 0-3999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 4000-7999, y 0-1999 on NVIDIA H100 (device 1)
+time 13.194 s   24253.2 MLUPS (12126.6 per GPU)   total mass 15915879.989696
+=== weak P=2 nodes=1 5657x1414 steps=40000 layout=soa split=x overlap=1 rep=2 ===
+rank 0: x 0-2828, y 0-1413 on NVIDIA H100 (device 0)
+rank 1: x 2829-5656, y 0-1413 on NVIDIA H100 (device 1)
+time 13.883 s   23047.7 MLUPS (11523.9 per GPU)   total mass 7969416.815918
+=== strong P=2 nodes=1 8000x2000 steps=20000 layout=soa split=x overlap=1 rep=3 ===
+rank 0: x 0-3999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 4000-7999, y 0-1999 on NVIDIA H100 (device 1)
+time 13.234 s   24180.2 MLUPS (12090.1 per GPU)   total mass 15915879.989696
+=== weak P=2 nodes=1 5657x1414 steps=40000 layout=soa split=x overlap=1 rep=3 ===
+rank 0: x 0-2828, y 0-1413 on NVIDIA H100 (device 0)
+rank 1: x 2829-5656, y 0-1413 on NVIDIA H100 (device 1)
+time 13.972 s   22900.6 MLUPS (11450.3 per GPU)   total mass 7969416.815918
+=== strong P=4 nodes=1 8000x2000 steps=40000 layout=soa split=y overlap=0 rep=1 ===
+rank 0: x 0-7999, y 0-499 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 500-999 on NVIDIA H100 (device 1)
+rank 2: x 0-7999, y 1000-1499 on NVIDIA H100 (device 2)
+rank 3: x 0-7999, y 1500-1999 on NVIDIA H100 (device 3)
+time 14.422 s   44376.8 MLUPS (11094.2 per GPU)   total mass 15930044.644017
+=== weak P=4 nodes=1 8000x2000 steps=40000 layout=soa split=y overlap=0 rep=1 ===
+rank 0: x 0-7999, y 0-499 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 500-999 on NVIDIA H100 (device 1)
+rank 2: x 0-7999, y 1000-1499 on NVIDIA H100 (device 2)
+rank 3: x 0-7999, y 1500-1999 on NVIDIA H100 (device 3)
+time 14.604 s   43824.7 MLUPS (10956.2 per GPU)   total mass 15930044.644017
+=== strong P=4 nodes=1 8000x2000 steps=40000 layout=soa split=y overlap=0 rep=2 ===
+rank 0: x 0-7999, y 0-499 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 500-999 on NVIDIA H100 (device 1)
+rank 2: x 0-7999, y 1000-1499 on NVIDIA H100 (device 2)
+rank 3: x 0-7999, y 1500-1999 on NVIDIA H100 (device 3)
+time 14.542 s   44009.8 MLUPS (11002.5 per GPU)   total mass 15930044.644017
+=== weak P=4 nodes=1 8000x2000 steps=40000 layout=soa split=y overlap=0 rep=2 ===
+rank 0: x 0-7999, y 0-499 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 500-999 on NVIDIA H100 (device 1)
+rank 2: x 0-7999, y 1000-1499 on NVIDIA H100 (device 2)
+rank 3: x 0-7999, y 1500-1999 on NVIDIA H100 (device 3)
+time 14.585 s   43880.4 MLUPS (10970.1 per GPU)   total mass 15930044.644017
+=== strong P=4 nodes=1 8000x2000 steps=40000 layout=soa split=y overlap=0 rep=3 ===
+rank 0: x 0-7999, y 0-499 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 500-999 on NVIDIA H100 (device 1)
+rank 2: x 0-7999, y 1000-1499 on NVIDIA H100 (device 2)
+rank 3: x 0-7999, y 1500-1999 on NVIDIA H100 (device 3)
+time 14.445 s   44305.7 MLUPS (11076.4 per GPU)   total mass 15930044.644017
+=== weak P=4 nodes=1 8000x2000 steps=40000 layout=soa split=y overlap=0 rep=3 ===
+rank 0: x 0-7999, y 0-499 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 500-999 on NVIDIA H100 (device 1)
+rank 2: x 0-7999, y 1000-1499 on NVIDIA H100 (device 2)
+rank 3: x 0-7999, y 1500-1999 on NVIDIA H100 (device 3)
+time 14.640 s   43717.0 MLUPS (10929.3 per GPU)   total mass 15930044.644017
+=== strong P=4 nodes=1 8000x2000 steps=40000 layout=soa split=y overlap=1 rep=1 ===
+rank 0: x 0-7999, y 0-499 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 500-999 on NVIDIA H100 (device 1)
+rank 2: x 0-7999, y 1000-1499 on NVIDIA H100 (device 2)
+rank 3: x 0-7999, y 1500-1999 on NVIDIA H100 (device 3)
+time 14.240 s   44944.6 MLUPS (11236.2 per GPU)   total mass 15930044.644017
+=== weak P=4 nodes=1 8000x2000 steps=40000 layout=soa split=y overlap=1 rep=1 ===
+rank 0: x 0-7999, y 0-499 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 500-999 on NVIDIA H100 (device 1)
+rank 2: x 0-7999, y 1000-1499 on NVIDIA H100 (device 2)
+rank 3: x 0-7999, y 1500-1999 on NVIDIA H100 (device 3)
+time 14.461 s   44255.6 MLUPS (11063.9 per GPU)   total mass 15930044.644017
+=== strong P=4 nodes=1 8000x2000 steps=40000 layout=soa split=y overlap=1 rep=2 ===
+rank 0: x 0-7999, y 0-499 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 500-999 on NVIDIA H100 (device 1)
+rank 2: x 0-7999, y 1000-1499 on NVIDIA H100 (device 2)
+rank 3: x 0-7999, y 1500-1999 on NVIDIA H100 (device 3)
+time 14.346 s   44612.9 MLUPS (11153.2 per GPU)   total mass 15930044.644017
+=== weak P=4 nodes=1 8000x2000 steps=40000 layout=soa split=y overlap=1 rep=2 ===
+rank 0: x 0-7999, y 0-499 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 500-999 on NVIDIA H100 (device 1)
+rank 2: x 0-7999, y 1000-1499 on NVIDIA H100 (device 2)
+rank 3: x 0-7999, y 1500-1999 on NVIDIA H100 (device 3)
+time 14.388 s   44481.9 MLUPS (11120.5 per GPU)   total mass 15930044.644017
+=== strong P=4 nodes=1 8000x2000 steps=40000 layout=soa split=y overlap=1 rep=3 ===
+rank 0: x 0-7999, y 0-499 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 500-999 on NVIDIA H100 (device 1)
+rank 2: x 0-7999, y 1000-1499 on NVIDIA H100 (device 2)
+rank 3: x 0-7999, y 1500-1999 on NVIDIA H100 (device 3)
+time 14.260 s   44880.5 MLUPS (11220.1 per GPU)   total mass 15930044.644017
+=== weak P=4 nodes=1 8000x2000 steps=40000 layout=soa split=y overlap=1 rep=3 ===
+rank 0: x 0-7999, y 0-499 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 500-999 on NVIDIA H100 (device 1)
+rank 2: x 0-7999, y 1000-1499 on NVIDIA H100 (device 2)
+rank 3: x 0-7999, y 1500-1999 on NVIDIA H100 (device 3)
+time 14.222 s   44999.6 MLUPS (11249.9 per GPU)   total mass 15930044.644017
+=== strong P=4 nodes=1 8000x2000 steps=40000 layout=soa split=x overlap=0 rep=1 ===
+rank 0: x 0-1999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 2000-3999, y 0-1999 on NVIDIA H100 (device 1)
+rank 2: x 4000-5999, y 0-1999 on NVIDIA H100 (device 2)
+rank 3: x 6000-7999, y 0-1999 on NVIDIA H100 (device 3)
+time 14.564 s   43944.6 MLUPS (10986.1 per GPU)   total mass 15930044.644017
+=== weak P=4 nodes=1 8000x2000 steps=40000 layout=soa split=x overlap=0 rep=1 ===
+rank 0: x 0-1999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 2000-3999, y 0-1999 on NVIDIA H100 (device 1)
+rank 2: x 4000-5999, y 0-1999 on NVIDIA H100 (device 2)
+rank 3: x 6000-7999, y 0-1999 on NVIDIA H100 (device 3)
+time 14.458 s   44267.5 MLUPS (11066.9 per GPU)   total mass 15930044.644017
+=== strong P=4 nodes=1 8000x2000 steps=40000 layout=soa split=x overlap=0 rep=2 ===
+rank 0: x 0-1999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 2000-3999, y 0-1999 on NVIDIA H100 (device 1)
+rank 2: x 4000-5999, y 0-1999 on NVIDIA H100 (device 2)
+rank 3: x 6000-7999, y 0-1999 on NVIDIA H100 (device 3)
+time 14.480 s   44199.9 MLUPS (11050.0 per GPU)   total mass 15930044.644017
+=== weak P=4 nodes=1 8000x2000 steps=40000 layout=soa split=x overlap=0 rep=2 ===
+rank 0: x 0-1999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 2000-3999, y 0-1999 on NVIDIA H100 (device 1)
+rank 2: x 4000-5999, y 0-1999 on NVIDIA H100 (device 2)
+rank 3: x 6000-7999, y 0-1999 on NVIDIA H100 (device 3)
+time 14.565 s   43940.6 MLUPS (10985.1 per GPU)   total mass 15930044.644017
+=== strong P=4 nodes=1 8000x2000 steps=40000 layout=soa split=x overlap=0 rep=3 ===
+rank 0: x 0-1999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 2000-3999, y 0-1999 on NVIDIA H100 (device 1)
+rank 2: x 4000-5999, y 0-1999 on NVIDIA H100 (device 2)
+rank 3: x 6000-7999, y 0-1999 on NVIDIA H100 (device 3)
+time 14.505 s   44121.2 MLUPS (11030.3 per GPU)   total mass 15930044.644017
+=== weak P=4 nodes=1 8000x2000 steps=40000 layout=soa split=x overlap=0 rep=3 ===
+rank 0: x 0-1999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 2000-3999, y 0-1999 on NVIDIA H100 (device 1)
+rank 2: x 4000-5999, y 0-1999 on NVIDIA H100 (device 2)
+rank 3: x 6000-7999, y 0-1999 on NVIDIA H100 (device 3)
+time 14.610 s   43806.2 MLUPS (10951.6 per GPU)   total mass 15930044.644017
+=== strong P=4 nodes=1 8000x2000 steps=40000 layout=soa split=x overlap=1 rep=1 ===
+rank 0: x 0-1999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 2000-3999, y 0-1999 on NVIDIA H100 (device 1)
+rank 2: x 4000-5999, y 0-1999 on NVIDIA H100 (device 2)
+rank 3: x 6000-7999, y 0-1999 on NVIDIA H100 (device 3)
+time 14.209 s   45042.1 MLUPS (11260.5 per GPU)   total mass 15930044.644017
+=== weak P=4 nodes=1 8000x2000 steps=40000 layout=soa split=x overlap=1 rep=1 ===
+rank 0: x 0-1999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 2000-3999, y 0-1999 on NVIDIA H100 (device 1)
+rank 2: x 4000-5999, y 0-1999 on NVIDIA H100 (device 2)
+rank 3: x 6000-7999, y 0-1999 on NVIDIA H100 (device 3)
+time 14.311 s   44721.0 MLUPS (11180.3 per GPU)   total mass 15930044.644017
+=== strong P=4 nodes=1 8000x2000 steps=40000 layout=soa split=x overlap=1 rep=2 ===
+rank 0: x 0-1999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 2000-3999, y 0-1999 on NVIDIA H100 (device 1)
+rank 2: x 4000-5999, y 0-1999 on NVIDIA H100 (device 2)
+rank 3: x 6000-7999, y 0-1999 on NVIDIA H100 (device 3)
+time 14.356 s   44580.7 MLUPS (11145.2 per GPU)   total mass 15930044.644017
+=== weak P=4 nodes=1 8000x2000 steps=40000 layout=soa split=x overlap=1 rep=2 ===
+rank 0: x 0-1999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 2000-3999, y 0-1999 on NVIDIA H100 (device 1)
+rank 2: x 4000-5999, y 0-1999 on NVIDIA H100 (device 2)
+rank 3: x 6000-7999, y 0-1999 on NVIDIA H100 (device 3)
+time 14.379 s   44507.9 MLUPS (11127.0 per GPU)   total mass 15930044.644017
+=== strong P=4 nodes=1 8000x2000 steps=40000 layout=soa split=x overlap=1 rep=3 ===
+rank 0: x 0-1999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 2000-3999, y 0-1999 on NVIDIA H100 (device 1)
+rank 2: x 4000-5999, y 0-1999 on NVIDIA H100 (device 2)
+rank 3: x 6000-7999, y 0-1999 on NVIDIA H100 (device 3)
+time 14.193 s   45093.3 MLUPS (11273.3 per GPU)   total mass 15930044.644017
+=== weak P=4 nodes=1 8000x2000 steps=40000 layout=soa split=x overlap=1 rep=3 ===
+rank 0: x 0-1999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 2000-3999, y 0-1999 on NVIDIA H100 (device 1)
+rank 2: x 4000-5999, y 0-1999 on NVIDIA H100 (device 2)
+rank 3: x 6000-7999, y 0-1999 on NVIDIA H100 (device 3)
+time 14.410 s   44413.1 MLUPS (11103.3 per GPU)   total mass 15930044.644017
+=== strong P=8 nodes=2 8000x2000 steps=80000 layout=soa split=y overlap=0 rep=1 ===
+rank 0: x 0-7999, y 0-249 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 250-499 on NVIDIA H100 (device 1)
+rank 2: x 0-7999, y 500-749 on NVIDIA H100 (device 2)
+rank 3: x 0-7999, y 750-999 on NVIDIA H100 (device 3)
+rank 4: x 0-7999, y 1000-1249 on NVIDIA H100 (device 0)
+rank 5: x 0-7999, y 1250-1499 on NVIDIA H100 (device 1)
+rank 6: x 0-7999, y 1500-1749 on NVIDIA H100 (device 2)
+rank 7: x 0-7999, y 1750-1999 on NVIDIA H100 (device 3)
+time 16.980 s   75381.7 MLUPS (9422.7 per GPU)   total mass 15955399.201851
+=== weak P=8 nodes=2 11314x2828 steps=40000 layout=soa split=y overlap=0 rep=1 ===
+rank 0: x 0-11313, y 0-353 on NVIDIA H100 (device 0)
+rank 1: x 0-11313, y 354-707 on NVIDIA H100 (device 1)
+rank 2: x 0-11313, y 708-1061 on NVIDIA H100 (device 2)
+rank 3: x 0-11313, y 1062-1415 on NVIDIA H100 (device 3)
+rank 4: x 0-11313, y 1416-1768 on NVIDIA H100 (device 0)
+rank 5: x 0-11313, y 1769-2121 on NVIDIA H100 (device 1)
+rank 6: x 0-11313, y 2122-2474 on NVIDIA H100 (device 2)
+rank 7: x 0-11313, y 2475-2827 on NVIDIA H100 (device 3)
+time 14.897 s   85911.4 MLUPS (10738.9 per GPU)   total mass 31841227.450166
+=== strong P=8 nodes=2 8000x2000 steps=80000 layout=soa split=y overlap=0 rep=2 ===
+rank 0: x 0-7999, y 0-249 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 250-499 on NVIDIA H100 (device 1)
+rank 2: x 0-7999, y 500-749 on NVIDIA H100 (device 2)
+rank 3: x 0-7999, y 750-999 on NVIDIA H100 (device 3)
+rank 4: x 0-7999, y 1000-1249 on NVIDIA H100 (device 0)
+rank 5: x 0-7999, y 1250-1499 on NVIDIA H100 (device 1)
+rank 6: x 0-7999, y 1500-1749 on NVIDIA H100 (device 2)
+rank 7: x 0-7999, y 1750-1999 on NVIDIA H100 (device 3)
+time 16.960 s   75473.0 MLUPS (9434.1 per GPU)   total mass 15955399.201851
+=== weak P=8 nodes=2 11314x2828 steps=40000 layout=soa split=y overlap=0 rep=2 ===
+rank 0: x 0-11313, y 0-353 on NVIDIA H100 (device 0)
+rank 1: x 0-11313, y 354-707 on NVIDIA H100 (device 1)
+rank 2: x 0-11313, y 708-1061 on NVIDIA H100 (device 2)
+rank 3: x 0-11313, y 1062-1415 on NVIDIA H100 (device 3)
+rank 4: x 0-11313, y 1416-1768 on NVIDIA H100 (device 0)
+rank 5: x 0-11313, y 1769-2121 on NVIDIA H100 (device 1)
+rank 6: x 0-11313, y 2122-2474 on NVIDIA H100 (device 2)
+rank 7: x 0-11313, y 2475-2827 on NVIDIA H100 (device 3)
+time 14.855 s   86155.3 MLUPS (10769.4 per GPU)   total mass 31841227.450166
+=== strong P=8 nodes=2 8000x2000 steps=80000 layout=soa split=y overlap=0 rep=3 ===
+rank 0: x 0-7999, y 0-249 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 250-499 on NVIDIA H100 (device 1)
+rank 2: x 0-7999, y 500-749 on NVIDIA H100 (device 2)
+rank 3: x 0-7999, y 750-999 on NVIDIA H100 (device 3)
+rank 4: x 0-7999, y 1000-1249 on NVIDIA H100 (device 0)
+rank 5: x 0-7999, y 1250-1499 on NVIDIA H100 (device 1)
+rank 6: x 0-7999, y 1500-1749 on NVIDIA H100 (device 2)
+rank 7: x 0-7999, y 1750-1999 on NVIDIA H100 (device 3)
+time 16.994 s   75319.8 MLUPS (9415.0 per GPU)   total mass 15955399.201851
+=== weak P=8 nodes=2 11314x2828 steps=40000 layout=soa split=y overlap=0 rep=3 ===
+rank 0: x 0-11313, y 0-353 on NVIDIA H100 (device 0)
+rank 1: x 0-11313, y 354-707 on NVIDIA H100 (device 1)
+rank 2: x 0-11313, y 708-1061 on NVIDIA H100 (device 2)
+rank 3: x 0-11313, y 1062-1415 on NVIDIA H100 (device 3)
+rank 4: x 0-11313, y 1416-1768 on NVIDIA H100 (device 0)
+rank 5: x 0-11313, y 1769-2121 on NVIDIA H100 (device 1)
+rank 6: x 0-11313, y 2122-2474 on NVIDIA H100 (device 2)
+rank 7: x 0-11313, y 2475-2827 on NVIDIA H100 (device 3)
+time 14.815 s   86386.1 MLUPS (10798.3 per GPU)   total mass 31841227.450166
+=== strong P=8 nodes=2 8000x2000 steps=80000 layout=soa split=y overlap=1 rep=1 ===
+rank 0: x 0-7999, y 0-249 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 250-499 on NVIDIA H100 (device 1)
+rank 2: x 0-7999, y 500-749 on NVIDIA H100 (device 2)
+rank 3: x 0-7999, y 750-999 on NVIDIA H100 (device 3)
+rank 4: x 0-7999, y 1000-1249 on NVIDIA H100 (device 0)
+rank 5: x 0-7999, y 1250-1499 on NVIDIA H100 (device 1)
+rank 6: x 0-7999, y 1500-1749 on NVIDIA H100 (device 2)
+rank 7: x 0-7999, y 1750-1999 on NVIDIA H100 (device 3)
+time 16.336 s   78355.6 MLUPS (9794.4 per GPU)   total mass 15955399.201851
+=== weak P=8 nodes=2 11314x2828 steps=40000 layout=soa split=y overlap=1 rep=1 ===
+rank 0: x 0-11313, y 0-353 on NVIDIA H100 (device 0)
+rank 1: x 0-11313, y 354-707 on NVIDIA H100 (device 1)
+rank 2: x 0-11313, y 708-1061 on NVIDIA H100 (device 2)
+rank 3: x 0-11313, y 1062-1415 on NVIDIA H100 (device 3)
+rank 4: x 0-11313, y 1416-1768 on NVIDIA H100 (device 0)
+rank 5: x 0-11313, y 1769-2121 on NVIDIA H100 (device 1)
+rank 6: x 0-11313, y 2122-2474 on NVIDIA H100 (device 2)
+rank 7: x 0-11313, y 2475-2827 on NVIDIA H100 (device 3)
+time 14.694 s   87100.3 MLUPS (10887.5 per GPU)   total mass 31841227.450166
+=== strong P=8 nodes=2 8000x2000 steps=80000 layout=soa split=y overlap=1 rep=2 ===
+rank 0: x 0-7999, y 0-249 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 250-499 on NVIDIA H100 (device 1)
+rank 2: x 0-7999, y 500-749 on NVIDIA H100 (device 2)
+rank 3: x 0-7999, y 750-999 on NVIDIA H100 (device 3)
+rank 4: x 0-7999, y 1000-1249 on NVIDIA H100 (device 0)
+rank 5: x 0-7999, y 1250-1499 on NVIDIA H100 (device 1)
+rank 6: x 0-7999, y 1500-1749 on NVIDIA H100 (device 2)
+rank 7: x 0-7999, y 1750-1999 on NVIDIA H100 (device 3)
+time 16.316 s   78451.8 MLUPS (9806.5 per GPU)   total mass 15955399.201851
+=== weak P=8 nodes=2 11314x2828 steps=40000 layout=soa split=y overlap=1 rep=2 ===
+rank 0: x 0-11313, y 0-353 on NVIDIA H100 (device 0)
+rank 1: x 0-11313, y 354-707 on NVIDIA H100 (device 1)
+rank 2: x 0-11313, y 708-1061 on NVIDIA H100 (device 2)
+rank 3: x 0-11313, y 1062-1415 on NVIDIA H100 (device 3)
+rank 4: x 0-11313, y 1416-1768 on NVIDIA H100 (device 0)
+rank 5: x 0-11313, y 1769-2121 on NVIDIA H100 (device 1)
+rank 6: x 0-11313, y 2122-2474 on NVIDIA H100 (device 2)
+rank 7: x 0-11313, y 2475-2827 on NVIDIA H100 (device 3)
+time 14.614 s   87573.9 MLUPS (10946.7 per GPU)   total mass 31841227.450166
+=== strong P=8 nodes=2 8000x2000 steps=80000 layout=soa split=y overlap=1 rep=3 ===
+rank 0: x 0-7999, y 0-249 on NVIDIA H100 (device 0)
+rank 1: x 0-7999, y 250-499 on NVIDIA H100 (device 1)
+rank 2: x 0-7999, y 500-749 on NVIDIA H100 (device 2)
+rank 3: x 0-7999, y 750-999 on NVIDIA H100 (device 3)
+rank 4: x 0-7999, y 1000-1249 on NVIDIA H100 (device 0)
+rank 5: x 0-7999, y 1250-1499 on NVIDIA H100 (device 1)
+rank 6: x 0-7999, y 1500-1749 on NVIDIA H100 (device 2)
+rank 7: x 0-7999, y 1750-1999 on NVIDIA H100 (device 3)
+time 16.196 s   79030.1 MLUPS (9878.8 per GPU)   total mass 15955399.201851
+=== weak P=8 nodes=2 11314x2828 steps=40000 layout=soa split=y overlap=1 rep=3 ===
+rank 0: x 0-11313, y 0-353 on NVIDIA H100 (device 0)
+rank 1: x 0-11313, y 354-707 on NVIDIA H100 (device 1)
+rank 2: x 0-11313, y 708-1061 on NVIDIA H100 (device 2)
+rank 3: x 0-11313, y 1062-1415 on NVIDIA H100 (device 3)
+rank 4: x 0-11313, y 1416-1768 on NVIDIA H100 (device 0)
+rank 5: x 0-11313, y 1769-2121 on NVIDIA H100 (device 1)
+rank 6: x 0-11313, y 2122-2474 on NVIDIA H100 (device 2)
+rank 7: x 0-11313, y 2475-2827 on NVIDIA H100 (device 3)
+time 14.550 s   87958.6 MLUPS (10994.8 per GPU)   total mass 31841227.450166
+=== strong P=8 nodes=2 8000x2000 steps=80000 layout=soa split=x overlap=0 rep=1 ===
+rank 0: x 0-999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 1000-1999, y 0-1999 on NVIDIA H100 (device 1)
+rank 2: x 2000-2999, y 0-1999 on NVIDIA H100 (device 2)
+rank 3: x 3000-3999, y 0-1999 on NVIDIA H100 (device 3)
+rank 4: x 4000-4999, y 0-1999 on NVIDIA H100 (device 0)
+rank 5: x 5000-5999, y 0-1999 on NVIDIA H100 (device 1)
+rank 6: x 6000-6999, y 0-1999 on NVIDIA H100 (device 2)
+rank 7: x 7000-7999, y 0-1999 on NVIDIA H100 (device 3)
+time 16.590 s   77155.4 MLUPS (9644.4 per GPU)   total mass 15955399.201851
+=== weak P=8 nodes=2 11314x2828 steps=40000 layout=soa split=x overlap=0 rep=1 ===
+rank 0: x 0-1414, y 0-2827 on NVIDIA H100 (device 0)
+rank 1: x 1415-2829, y 0-2827 on NVIDIA H100 (device 1)
+rank 2: x 2830-4243, y 0-2827 on NVIDIA H100 (device 2)
+rank 3: x 4244-5657, y 0-2827 on NVIDIA H100 (device 3)
+rank 4: x 5658-7071, y 0-2827 on NVIDIA H100 (device 0)
+rank 5: x 7072-8485, y 0-2827 on NVIDIA H100 (device 1)
+rank 6: x 8486-9899, y 0-2827 on NVIDIA H100 (device 2)
+rank 7: x 9900-11313, y 0-2827 on NVIDIA H100 (device 3)
+time 14.903 s   85878.2 MLUPS (10734.8 per GPU)   total mass 31841227.450167
+=== strong P=8 nodes=2 8000x2000 steps=80000 layout=soa split=x overlap=0 rep=2 ===
+rank 0: x 0-999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 1000-1999, y 0-1999 on NVIDIA H100 (device 1)
+rank 2: x 2000-2999, y 0-1999 on NVIDIA H100 (device 2)
+rank 3: x 3000-3999, y 0-1999 on NVIDIA H100 (device 3)
+rank 4: x 4000-4999, y 0-1999 on NVIDIA H100 (device 0)
+rank 5: x 5000-5999, y 0-1999 on NVIDIA H100 (device 1)
+rank 6: x 6000-6999, y 0-1999 on NVIDIA H100 (device 2)
+rank 7: x 7000-7999, y 0-1999 on NVIDIA H100 (device 3)
+time 16.473 s   77702.6 MLUPS (9712.8 per GPU)   total mass 15955399.201851
+=== weak P=8 nodes=2 11314x2828 steps=40000 layout=soa split=x overlap=0 rep=2 ===
+rank 0: x 0-1414, y 0-2827 on NVIDIA H100 (device 0)
+rank 1: x 1415-2829, y 0-2827 on NVIDIA H100 (device 1)
+rank 2: x 2830-4243, y 0-2827 on NVIDIA H100 (device 2)
+rank 3: x 4244-5657, y 0-2827 on NVIDIA H100 (device 3)
+rank 4: x 5658-7071, y 0-2827 on NVIDIA H100 (device 0)
+rank 5: x 7072-8485, y 0-2827 on NVIDIA H100 (device 1)
+rank 6: x 8486-9899, y 0-2827 on NVIDIA H100 (device 2)
+rank 7: x 9900-11313, y 0-2827 on NVIDIA H100 (device 3)
+time 14.793 s   86516.7 MLUPS (10814.6 per GPU)   total mass 31841227.450167
+=== strong P=8 nodes=2 8000x2000 steps=80000 layout=soa split=x overlap=0 rep=3 ===
+rank 0: x 0-999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 1000-1999, y 0-1999 on NVIDIA H100 (device 1)
+rank 2: x 2000-2999, y 0-1999 on NVIDIA H100 (device 2)
+rank 3: x 3000-3999, y 0-1999 on NVIDIA H100 (device 3)
+rank 4: x 4000-4999, y 0-1999 on NVIDIA H100 (device 0)
+rank 5: x 5000-5999, y 0-1999 on NVIDIA H100 (device 1)
+rank 6: x 6000-6999, y 0-1999 on NVIDIA H100 (device 2)
+rank 7: x 7000-7999, y 0-1999 on NVIDIA H100 (device 3)
+time 16.450 s   77810.4 MLUPS (9726.3 per GPU)   total mass 15955399.201851
+=== weak P=8 nodes=2 11314x2828 steps=40000 layout=soa split=x overlap=0 rep=3 ===
+rank 0: x 0-1414, y 0-2827 on NVIDIA H100 (device 0)
+rank 1: x 1415-2829, y 0-2827 on NVIDIA H100 (device 1)
+rank 2: x 2830-4243, y 0-2827 on NVIDIA H100 (device 2)
+rank 3: x 4244-5657, y 0-2827 on NVIDIA H100 (device 3)
+rank 4: x 5658-7071, y 0-2827 on NVIDIA H100 (device 0)
+rank 5: x 7072-8485, y 0-2827 on NVIDIA H100 (device 1)
+rank 6: x 8486-9899, y 0-2827 on NVIDIA H100 (device 2)
+rank 7: x 9900-11313, y 0-2827 on NVIDIA H100 (device 3)
+time 14.837 s   86260.2 MLUPS (10782.5 per GPU)   total mass 31841227.450167
+=== strong P=8 nodes=2 8000x2000 steps=80000 layout=soa split=x overlap=1 rep=1 ===
+rank 0: x 0-999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 1000-1999, y 0-1999 on NVIDIA H100 (device 1)
+rank 2: x 2000-2999, y 0-1999 on NVIDIA H100 (device 2)
+rank 3: x 3000-3999, y 0-1999 on NVIDIA H100 (device 3)
+rank 4: x 4000-4999, y 0-1999 on NVIDIA H100 (device 0)
+rank 5: x 5000-5999, y 0-1999 on NVIDIA H100 (device 1)
+rank 6: x 6000-6999, y 0-1999 on NVIDIA H100 (device 2)
+rank 7: x 7000-7999, y 0-1999 on NVIDIA H100 (device 3)
+time 16.224 s   78895.4 MLUPS (9861.9 per GPU)   total mass 15955399.201851
+=== weak P=8 nodes=2 11314x2828 steps=40000 layout=soa split=x overlap=1 rep=1 ===
+rank 0: x 0-1414, y 0-2827 on NVIDIA H100 (device 0)
+rank 1: x 1415-2829, y 0-2827 on NVIDIA H100 (device 1)
+rank 2: x 2830-4243, y 0-2827 on NVIDIA H100 (device 2)
+rank 3: x 4244-5657, y 0-2827 on NVIDIA H100 (device 3)
+rank 4: x 5658-7071, y 0-2827 on NVIDIA H100 (device 0)
+rank 5: x 7072-8485, y 0-2827 on NVIDIA H100 (device 1)
+rank 6: x 8486-9899, y 0-2827 on NVIDIA H100 (device 2)
+rank 7: x 9900-11313, y 0-2827 on NVIDIA H100 (device 3)
+time 14.921 s   85771.9 MLUPS (10721.5 per GPU)   total mass 31841227.450167
+=== strong P=8 nodes=2 8000x2000 steps=80000 layout=soa split=x overlap=1 rep=2 ===
+rank 0: x 0-999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 1000-1999, y 0-1999 on NVIDIA H100 (device 1)
+rank 2: x 2000-2999, y 0-1999 on NVIDIA H100 (device 2)
+rank 3: x 3000-3999, y 0-1999 on NVIDIA H100 (device 3)
+rank 4: x 4000-4999, y 0-1999 on NVIDIA H100 (device 0)
+rank 5: x 5000-5999, y 0-1999 on NVIDIA H100 (device 1)
+rank 6: x 6000-6999, y 0-1999 on NVIDIA H100 (device 2)
+rank 7: x 7000-7999, y 0-1999 on NVIDIA H100 (device 3)
+time 16.370 s   78190.3 MLUPS (9773.8 per GPU)   total mass 15955399.201851
+=== weak P=8 nodes=2 11314x2828 steps=40000 layout=soa split=x overlap=1 rep=2 ===
+rank 0: x 0-1414, y 0-2827 on NVIDIA H100 (device 0)
+rank 1: x 1415-2829, y 0-2827 on NVIDIA H100 (device 1)
+rank 2: x 2830-4243, y 0-2827 on NVIDIA H100 (device 2)
+rank 3: x 4244-5657, y 0-2827 on NVIDIA H100 (device 3)
+rank 4: x 5658-7071, y 0-2827 on NVIDIA H100 (device 0)
+rank 5: x 7072-8485, y 0-2827 on NVIDIA H100 (device 1)
+rank 6: x 8486-9899, y 0-2827 on NVIDIA H100 (device 2)
+rank 7: x 9900-11313, y 0-2827 on NVIDIA H100 (device 3)
+time 14.821 s   86352.2 MLUPS (10794.0 per GPU)   total mass 31841227.450167
+=== strong P=8 nodes=2 8000x2000 steps=80000 layout=soa split=x overlap=1 rep=3 ===
+rank 0: x 0-999, y 0-1999 on NVIDIA H100 (device 0)
+rank 1: x 1000-1999, y 0-1999 on NVIDIA H100 (device 1)
+rank 2: x 2000-2999, y 0-1999 on NVIDIA H100 (device 2)
+rank 3: x 3000-3999, y 0-1999 on NVIDIA H100 (device 3)
+rank 4: x 4000-4999, y 0-1999 on NVIDIA H100 (device 0)
+rank 5: x 5000-5999, y 0-1999 on NVIDIA H100 (device 1)
+rank 6: x 6000-6999, y 0-1999 on NVIDIA H100 (device 2)
+rank 7: x 7000-7999, y 0-1999 on NVIDIA H100 (device 3)
+time 16.335 s   78358.0 MLUPS (9794.8 per GPU)   total mass 15955399.201851
+=== weak P=8 nodes=2 11314x2828 steps=40000 layout=soa split=x overlap=1 rep=3 ===
+rank 0: x 0-1414, y 0-2827 on NVIDIA H100 (device 0)
+rank 1: x 1415-2829, y 0-2827 on NVIDIA H100 (device 1)
+rank 2: x 2830-4243, y 0-2827 on NVIDIA H100 (device 2)
+rank 3: x 4244-5657, y 0-2827 on NVIDIA H100 (device 3)
+rank 4: x 5658-7071, y 0-2827 on NVIDIA H100 (device 0)
+rank 5: x 7072-8485, y 0-2827 on NVIDIA H100 (device 1)
+rank 6: x 8486-9899, y 0-2827 on NVIDIA H100 (device 2)
+rank 7: x 9900-11313, y 0-2827 on NVIDIA H100 (device 3)
+time 14.859 s   86129.8 MLUPS (10766.2 per GPU)   total mass 31841227.450167
+
+done: 96 runs in scaling_1525929.csv
+=== JOB_STATISTICS ===
+=== current date     : Thu Dec  3 07:26:52 CET 2026
+= Job-ID             : 1525929 on helma
+= Job-Name           : bench_scaling
+= Job-Command        : /home/hpc/ihpc/ihpc121h/chris/bench_scaling.sh
+= Initial workdir    : /home/hpc/ihpc/ihpc121h/chris
+= Queue/Partition    : h100
+= Slurm account      : ihpc with QOS=normal
+= Requested resources: cpu=256,mem=1400G,node=2,billing=256,gres/gpu=8,gres/gpu:h100=8 for 02:00:00
+= Elapsed runtime    : 00:35:20
+= Total RAM usage    : 5.0 GiB of assigned 1400 GiB (0.4%)
+= Node list          : h11-24,h14-07
+= Subm/Elig/Start/End: 2026-12-02T15:04:59 / 2026-12-02T15:04:59 / 2026-12-03T06:51:32 / 2026-12-03T07:26:52
+======================
+=== Quota infos ======
+    Path                 Used     SoftQ    HardQ    Gracetime  Filec    FileQ    FiHaQ    FileGrace    
+    /home/hpc              44.0G   104.9G   209.7G        N/A     126K     300K     400K        N/A    
+======================
+=== GPU utilization ==
+gpu_name, gpu_bus_id, pid, gpu_utilization [%], mem_utilization [%], max_memory_usage [MiB], time [ms]
+NVIDIA H100, 00000000:06:00.0, 1124016, 68 %, 67 %, 2992 MiB, 17479 ms
+NVIDIA H100, 00000000:06:00.0, 1124108, 68 %, 66 %, 2992 MiB, 17482 ms
+NVIDIA H100, 00000000:06:00.0, 1124208, 70 %, 69 %, 2992 MiB, 17394 ms
+NVIDIA H100, 00000000:06:00.0, 1124299, 73 %, 71 %, 2992 MiB, 17417 ms
+NVIDIA H100, 00000000:06:00.0, 1124399, 71 %, 70 %, 2992 MiB, 17547 ms
+NVIDIA H100, 00000000:06:00.0, 1124509, 68 %, 66 %, 2992 MiB, 17947 ms
+NVIDIA H100, 00000000:06:00.0, 1124956, 68 %, 67 %, 2992 MiB, 17445 ms
+NVIDIA H100, 00000000:06:00.0, 1125060, 68 %, 66 %, 2992 MiB, 17384 ms
+NVIDIA H100, 00000000:06:00.0, 1125155, 70 %, 69 %, 2992 MiB, 17365 ms
+NVIDIA H100, 00000000:06:00.0, 1125243, 71 %, 70 %, 2992 MiB, 17423 ms
+NVIDIA H100, 00000000:06:00.0, 1125331, 71 %, 69 %, 2992 MiB, 17492 ms
+NVIDIA H100, 00000000:06:00.0, 1125426, 72 %, 71 %, 2992 MiB, 17425 ms
+NVIDIA H100, 00000000:06:00.0, 1125529, 0 %, 0 %, 2 MiB, 18904 ms
+NVIDIA H100, 00000000:06:00.0, 1125528, 66 %, 63 %, 1762 MiB, 19152 ms
+NVIDIA H100, 00000000:06:00.0, 1125830, 0 %, 0 %, 2 MiB, 18952 ms
+NVIDIA H100, 00000000:06:00.0, 1125829, 65 %, 63 %, 1762 MiB, 19193 ms
+NVIDIA H100, 00000000:06:00.0, 1126120, 0 %, 0 %, 2 MiB, 18836 ms
+NVIDIA H100, 00000000:06:00.0, 1126119, 65 %, 63 %, 1762 MiB, 19088 ms
+NVIDIA H100, 00000000:06:00.0, 1126234, 0 %, 0 %, 2 MiB, 18674 ms
+NVIDIA H100, 00000000:06:00.0, 1126233, 67 %, 63 %, 1762 MiB, 18939 ms
+NVIDIA H100, 00000000:06:00.0, 1126340, 67 %, 63 %, 1762 MiB, 18562 ms
+NVIDIA H100, 00000000:06:00.0, 1126341, 0 %, 0 %, 2 MiB, 18832 ms
+NVIDIA H100, 00000000:06:00.0, 1126461, 0 %, 0 %, 2 MiB, 18560 ms
+NVIDIA H100, 00000000:06:00.0, 1126460, 66 %, 63 %, 1762 MiB, 18811 ms
+NVIDIA H100, 00000000:06:00.0, 1126563, 64 %, 62 %, 1762 MiB, 19045 ms
+NVIDIA H100, 00000000:06:00.0, 1126564, 0 %, 0 %, 2 MiB, 19290 ms
+NVIDIA H100, 00000000:06:00.0, 1126680, 64 %, 62 %, 1762 MiB, 19010 ms
+NVIDIA H100, 00000000:06:00.0, 1126681, 0 %, 0 %, 2 MiB, 19253 ms
+NVIDIA H100, 00000000:06:00.0, 1126787, 0 %, 0 %, 2 MiB, 19358 ms
+NVIDIA H100, 00000000:06:00.0, 1126786, 64 %, 62 %, 1762 MiB, 19597 ms
+NVIDIA H100, 00000000:06:00.0, 1127255, 0 %, 0 %, 2 MiB, 18640 ms
+NVIDIA H100, 00000000:06:00.0, 1127254, 64 %, 62 %, 1762 MiB, 18896 ms
+NVIDIA H100, 00000000:06:00.0, 1127368, 0 %, 0 %, 2 MiB, 18760 ms
+NVIDIA H100, 00000000:06:00.0, 1127367, 64 %, 61 %, 1762 MiB, 19010 ms
+NVIDIA H100, 00000000:06:00.0, 1127476, 64 %, 62 %, 1762 MiB, 18802 ms
+NVIDIA H100, 00000000:06:00.0, 1127477, 0 %, 0 %, 2 MiB, 19047 ms
+NVIDIA H100, 00000000:06:00.0, 1127580, 0 %, 0 %, 2 MiB, 21784 ms
+NVIDIA H100, 00000000:06:00.0, 1127579, 59 %, 55 %, 1146 MiB, 21875 ms
+NVIDIA H100, 00000000:06:00.0, 1127721, 60 %, 56 %, 1146 MiB, 21918 ms
+NVIDIA H100, 00000000:06:00.0, 1127722, 0 %, 0 %, 2 MiB, 22102 ms
+NVIDIA H100, 00000000:06:00.0, 1127862, 0 %, 0 %, 2 MiB, 21745 ms
+NVIDIA H100, 00000000:06:00.0, 1127861, 60 %, 56 %, 1146 MiB, 21809 ms
+NVIDIA H100, 00000000:06:00.0, 1128158, 0 %, 0 %, 2 MiB, 21998 ms
+NVIDIA H100, 00000000:06:00.0, 1128157, 57 %, 52 %, 1146 MiB, 22263 ms
+NVIDIA H100, 00000000:06:00.0, 1128510, 62 %, 57 %, 1146 MiB, 21582 ms
+NVIDIA H100, 00000000:06:00.0, 1128511, 0 %, 0 %, 2 MiB, 21725 ms
+NVIDIA H100, 00000000:06:00.0, 1128634, 0 %, 0 %, 2 MiB, 22082 ms
+NVIDIA H100, 00000000:06:00.0, 1128633, 60 %, 55 %, 1146 MiB, 22245 ms
+NVIDIA H100, 00000000:06:00.0, 1128779, 56 %, 53 %, 1146 MiB, 21868 ms
+NVIDIA H100, 00000000:06:00.0, 1128780, 0 %, 0 %, 2 MiB, 22127 ms
+NVIDIA H100, 00000000:06:00.0, 1128913, 0 %, 0 %, 2 MiB, 21725 ms
+NVIDIA H100, 00000000:06:00.0, 1128912, 57 %, 53 %, 1146 MiB, 22059 ms
+NVIDIA H100, 00000000:06:00.0, 1129061, 0 %, 0 %, 2 MiB, 21728 ms
+NVIDIA H100, 00000000:06:00.0, 1129060, 57 %, 53 %, 1146 MiB, 22074 ms
+NVIDIA H100, 00000000:06:00.0, 1129187, 55 %, 51 %, 1146 MiB, 21501 ms
+NVIDIA H100, 00000000:06:00.0, 1129188, 0 %, 0 %, 2 MiB, 21640 ms
+NVIDIA H100, 00000000:06:00.0, 1129697, 58 %, 54 %, 1146 MiB, 21659 ms
+NVIDIA H100, 00000000:06:00.0, 1129698, 0 %, 0 %, 2 MiB, 21892 ms
+NVIDIA H100, 00000000:06:00.0, 1129839, 0 %, 0 %, 2 MiB, 21551 ms
+NVIDIA H100, 00000000:06:00.0, 1129838, 58 %, 54 %, 1146 MiB, 21747 ms
+NVIDIA H100, 00000000:06:00.0, 1129976, 0 %, 0 %, 2 MiB, 24550 ms
+NVIDIA H100, 00000000:06:00.0, 1129975, 55 %, 48 %, 840 MiB, 24738 ms
+NVIDIA H100, 00000000:06:00.0, 1130093, 0 %, 0 %, 2 MiB, 22383 ms
+NVIDIA H100, 00000000:06:00.0, 1130092, 56 %, 52 %, 1150 MiB, 22659 ms
+NVIDIA H100, 00000000:06:00.0, 1130210, 0 %, 0 %, 2 MiB, 24512 ms
+NVIDIA H100, 00000000:06:00.0, 1130209, 57 %, 50 %, 840 MiB, 24775 ms
+NVIDIA H100, 00000000:06:00.0, 1130320, 0 %, 0 %, 2 MiB, 22458 ms
+NVIDIA H100, 00000000:06:00.0, 1130319, 58 %, 54 %, 1150 MiB, 22528 ms
+NVIDIA H100, 00000000:06:00.0, 1130424, 0 %, 0 %, 2 MiB, 24421 ms
+NVIDIA H100, 00000000:06:00.0, 1130423, 55 %, 48 %, 840 MiB, 24678 ms
+NVIDIA H100, 00000000:06:00.0, 1130537, 57 %, 53 %, 1150 MiB, 22339 ms
+NVIDIA H100, 00000000:06:00.0, 1130538, 0 %, 0 %, 2 MiB, 22535 ms
+NVIDIA H100, 00000000:06:00.0, 1130655, 0 %, 0 %, 2 MiB, 23803 ms
+NVIDIA H100, 00000000:06:00.0, 1130654, 59 %, 50 %, 840 MiB, 23995 ms
+NVIDIA H100, 00000000:06:00.0, 1130772, 0 %, 0 %, 2 MiB, 22817 ms
+NVIDIA H100, 00000000:06:00.0, 1130771, 57 %, 52 %, 1150 MiB, 23027 ms
+NVIDIA H100, 00000000:06:00.0, 1131202, 59 %, 50 %, 840 MiB, 24508 ms
+NVIDIA H100, 00000000:06:00.0, 1131203, 0 %, 0 %, 2 MiB, 24876 ms
+NVIDIA H100, 00000000:06:00.0, 1131370, 60 %, 55 %, 1150 MiB, 22022 ms
+NVIDIA H100, 00000000:06:00.0, 1131371, 0 %, 0 %, 2 MiB, 22350 ms
+NVIDIA H100, 00000000:06:00.0, 1131480, 0 %, 0 %, 2 MiB, 23562 ms
+NVIDIA H100, 00000000:06:00.0, 1131479, 59 %, 50 %, 840 MiB, 23881 ms
+NVIDIA H100, 00000000:06:00.0, 1131584, 0 %, 0 %, 2 MiB, 21927 ms
+NVIDIA H100, 00000000:06:00.0, 1131583, 58 %, 53 %, 1150 MiB, 22260 ms
+NVIDIA H100, 00000000:06:00.0, 1131703, 0 %, 0 %, 2 MiB, 24077 ms
+NVIDIA H100, 00000000:06:00.0, 1131702, 54 %, 49 %, 836 MiB, 24261 ms
+NVIDIA H100, 00000000:06:00.0, 1131820, 0 %, 0 %, 2 MiB, 22441 ms
+NVIDIA H100, 00000000:06:00.0, 1131819, 56 %, 52 %, 1146 MiB, 22625 ms
+NVIDIA H100, 00000000:06:00.0, 1131936, 55 %, 49 %, 836 MiB, 23917 ms
+NVIDIA H100, 00000000:06:00.0, 1131937, 0 %, 0 %, 2 MiB, 24242 ms
+NVIDIA H100, 00000000:06:00.0, 1132045, 0 %, 0 %, 2 MiB, 22223 ms
+NVIDIA H100, 00000000:06:00.0, 1132044, 56 %, 53 %, 1146 MiB, 22550 ms
+NVIDIA H100, 00000000:06:00.0, 1132155, 0 %, 0 %, 2 MiB, 23941 ms
+NVIDIA H100, 00000000:06:00.0, 1132154, 54 %, 49 %, 836 MiB, 24249 ms
+NVIDIA H100, 00000000:06:00.0, 1132268, 0 %, 0 %, 2 MiB, 22253 ms
+NVIDIA H100, 00000000:06:00.0, 1132267, 56 %, 53 %, 1146 MiB, 22584 ms
+NVIDIA H100, 00000000:06:00.0, 1132384, 0 %, 0 %, 2 MiB, 23727 ms
+NVIDIA H100, 00000000:06:00.0, 1132383, 57 %, 50 %, 836 MiB, 23979 ms
+NVIDIA H100, 00000000:06:00.0, 1132501, 0 %, 0 %, 2 MiB, 22980 ms
+NVIDIA H100, 00000000:06:00.0, 1132500, 58 %, 53 %, 1146 MiB, 23236 ms
+NVIDIA H100, 00000000:06:00.0, 1132941, 0 %, 0 %, 2 MiB, 24511 ms
+NVIDIA H100, 00000000:06:00.0, 1132940, 56 %, 49 %, 836 MiB, 24872 ms
+NVIDIA H100, 00000000:06:00.0, 1133100, 55 %, 51 %, 1146 MiB, 22267 ms
+NVIDIA H100, 00000000:06:00.0, 1133101, 0 %, 0 %, 2 MiB, 22392 ms
+NVIDIA H100, 00000000:06:00.0, 1133210, 57 %, 50 %, 836 MiB, 23907 ms
+NVIDIA H100, 00000000:06:00.0, 1133211, 0 %, 0 %, 2 MiB, 23982 ms
+NVIDIA H100, 00000000:06:00.0, 1133316, 59 %, 54 %, 1146 MiB, 22381 ms
+NVIDIA H100, 00000000:06:00.0, 1133317, 0 %, 0 %, 2 MiB, 22469 ms
+NVIDIA H100, 00000000:26:00.0, 1125529, 66 %, 63 %, 1762 MiB, 18869 ms
+NVIDIA H100, 00000000:26:00.0, 1125528, 0 %, 0 %, 2 MiB, 19092 ms
+NVIDIA H100, 00000000:26:00.0, 1125830, 65 %, 63 %, 1762 MiB, 18921 ms
+NVIDIA H100, 00000000:26:00.0, 1125829, 0 %, 0 %, 2 MiB, 19141 ms
+NVIDIA H100, 00000000:26:00.0, 1126120, 66 %, 63 %, 1762 MiB, 18805 ms
+NVIDIA H100, 00000000:26:00.0, 1126119, 0 %, 0 %, 2 MiB, 19034 ms
+NVIDIA H100, 00000000:26:00.0, 1126234, 67 %, 63 %, 1762 MiB, 18634 ms
+NVIDIA H100, 00000000:26:00.0, 1126233, 0 %, 0 %, 2 MiB, 18868 ms
+NVIDIA H100, 00000000:26:00.0, 1126340, 0 %, 0 %, 2 MiB, 18512 ms
+NVIDIA H100, 00000000:26:00.0, 1126341, 66 %, 63 %, 1762 MiB, 18798 ms
+NVIDIA H100, 00000000:26:00.0, 1126461, 67 %, 63 %, 1762 MiB, 18527 ms
+NVIDIA H100, 00000000:26:00.0, 1126460, 0 %, 0 %, 2 MiB, 18752 ms
+NVIDIA H100, 00000000:26:00.0, 1126563, 0 %, 0 %, 2 MiB, 18994 ms
+NVIDIA H100, 00000000:26:00.0, 1126564, 66 %, 63 %, 1762 MiB, 19256 ms
+NVIDIA H100, 00000000:26:00.0, 1126680, 0 %, 0 %, 2 MiB, 18955 ms
+NVIDIA H100, 00000000:26:00.0, 1126681, 65 %, 62 %, 1762 MiB, 19222 ms
+NVIDIA H100, 00000000:26:00.0, 1126787, 66 %, 64 %, 1762 MiB, 19328 ms
+NVIDIA H100, 00000000:26:00.0, 1126786, 0 %, 0 %, 2 MiB, 19546 ms
+NVIDIA H100, 00000000:26:00.0, 1127255, 69 %, 66 %, 1762 MiB, 18606 ms
+NVIDIA H100, 00000000:26:00.0, 1127254, 0 %, 0 %, 2 MiB, 18836 ms
+NVIDIA H100, 00000000:26:00.0, 1127368, 68 %, 65 %, 1762 MiB, 18716 ms
+NVIDIA H100, 00000000:26:00.0, 1127367, 0 %, 0 %, 2 MiB, 18948 ms
+NVIDIA H100, 00000000:26:00.0, 1127476, 0 %, 0 %, 2 MiB, 18750 ms
+NVIDIA H100, 00000000:26:00.0, 1127477, 65 %, 62 %, 1762 MiB, 19016 ms
+NVIDIA H100, 00000000:26:00.0, 1127580, 59 %, 54 %, 1146 MiB, 21711 ms
+NVIDIA H100, 00000000:26:00.0, 1127579, 0 %, 0 %, 2 MiB, 21783 ms
+NVIDIA H100, 00000000:26:00.0, 1127581, 0 %, 0 %, 2 MiB, 21988 ms
+NVIDIA H100, 00000000:26:00.0, 1127721, 0 %, 0 %, 2 MiB, 21815 ms
+NVIDIA H100, 00000000:26:00.0, 1127722, 59 %, 54 %, 1146 MiB, 22026 ms
+NVIDIA H100, 00000000:26:00.0, 1127862, 60 %, 55 %, 1146 MiB, 21694 ms
+NVIDIA H100, 00000000:26:00.0, 1127861, 0 %, 0 %, 2 MiB, 21717 ms
+NVIDIA H100, 00000000:26:00.0, 1127863, 0 %, 0 %, 2 MiB, 21809 ms
+NVIDIA H100, 00000000:26:00.0, 1128158, 58 %, 52 %, 1146 MiB, 21927 ms
+NVIDIA H100, 00000000:26:00.0, 1128159, 0 %, 0 %, 2 MiB, 22061 ms
+NVIDIA H100, 00000000:26:00.0, 1128157, 0 %, 0 %, 2 MiB, 22176 ms
+NVIDIA H100, 00000000:26:00.0, 1128512, 0 %, 0 %, 2 MiB, 21570 ms
+NVIDIA H100, 00000000:26:00.0, 1128511, 62 %, 56 %, 1146 MiB, 21645 ms
+NVIDIA H100, 00000000:26:00.0, 1128634, 60 %, 54 %, 1146 MiB, 22031 ms
+NVIDIA H100, 00000000:26:00.0, 1128633, 0 %, 0 %, 2 MiB, 22146 ms
+NVIDIA H100, 00000000:26:00.0, 1128779, 0 %, 0 %, 2 MiB, 21785 ms
+NVIDIA H100, 00000000:26:00.0, 1128781, 0 %, 0 %, 2 MiB, 21864 ms
+NVIDIA H100, 00000000:26:00.0, 1128780, 58 %, 55 %, 1146 MiB, 22042 ms
+NVIDIA H100, 00000000:26:00.0, 1128913, 59 %, 55 %, 1146 MiB, 21651 ms
+NVIDIA H100, 00000000:26:00.0, 1128912, 0 %, 0 %, 2 MiB, 22009 ms
+NVIDIA H100, 00000000:26:00.0, 1129061, 59 %, 55 %, 1146 MiB, 21653 ms
+NVIDIA H100, 00000000:26:00.0, 1129060, 0 %, 0 %, 2 MiB, 21983 ms
+NVIDIA H100, 00000000:26:00.0, 1129189, 0 %, 0 %, 2 MiB, 21503 ms
+NVIDIA H100, 00000000:26:00.0, 1129188, 60 %, 55 %, 1146 MiB, 21564 ms
+NVIDIA H100, 00000000:26:00.0, 1129699, 0 %, 0 %, 2 MiB, 21675 ms
+NVIDIA H100, 00000000:26:00.0, 1129698, 60 %, 55 %, 1146 MiB, 21813 ms
+NVIDIA H100, 00000000:26:00.0, 1129840, 0 %, 0 %, 2 MiB, 21323 ms
+NVIDIA H100, 00000000:26:00.0, 1129839, 60 %, 55 %, 1146 MiB, 21478 ms
+NVIDIA H100, 00000000:26:00.0, 1129838, 0 %, 0 %, 2 MiB, 21651 ms
+NVIDIA H100, 00000000:26:00.0, 1129976, 56 %, 48 %, 840 MiB, 24482 ms
+NVIDIA H100, 00000000:26:00.0, 1129975, 0 %, 0 %, 2 MiB, 24631 ms
+NVIDIA H100, 00000000:26:00.0, 1130093, 60 %, 55 %, 1150 MiB, 22314 ms
+NVIDIA H100, 00000000:26:00.0, 1130092, 0 %, 0 %, 2 MiB, 22611 ms
+NVIDIA H100, 00000000:26:00.0, 1130210, 57 %, 49 %, 840 MiB, 24443 ms
+NVIDIA H100, 00000000:26:00.0, 1130209, 0 %, 0 %, 2 MiB, 24681 ms
+NVIDIA H100, 00000000:26:00.0, 1130320, 57 %, 52 %, 1150 MiB, 22378 ms
+NVIDIA H100, 00000000:26:00.0, 1130319, 0 %, 0 %, 2 MiB, 22433 ms
+NVIDIA H100, 00000000:26:00.0, 1130424, 59 %, 50 %, 840 MiB, 24357 ms
+NVIDIA H100, 00000000:26:00.0, 1130423, 0 %, 0 %, 2 MiB, 24583 ms
+NVIDIA H100, 00000000:26:00.0, 1130537, 0 %, 0 %, 2 MiB, 22276 ms
+NVIDIA H100, 00000000:26:00.0, 1130538, 60 %, 55 %, 1150 MiB, 22492 ms
+NVIDIA H100, 00000000:26:00.0, 1130655, 62 %, 52 %, 840 MiB, 23729 ms
+NVIDIA H100, 00000000:26:00.0, 1130654, 0 %, 0 %, 2 MiB, 23891 ms
+NVIDIA H100, 00000000:26:00.0, 1130772, 58 %, 53 %, 1150 MiB, 22729 ms
+NVIDIA H100, 00000000:26:00.0, 1130771, 0 %, 0 %, 2 MiB, 22936 ms
+NVIDIA H100, 00000000:26:00.0, 1131204, 0 %, 0 %, 2 MiB, 24582 ms
+NVIDIA H100, 00000000:26:00.0, 1131203, 59 %, 49 %, 840 MiB, 24782 ms
+NVIDIA H100, 00000000:26:00.0, 1131370, 0 %, 0 %, 2 MiB, 21928 ms
+NVIDIA H100, 00000000:26:00.0, 1131372, 0 %, 0 %, 2 MiB, 22120 ms
+NVIDIA H100, 00000000:26:00.0, 1131371, 60 %, 54 %, 1150 MiB, 22273 ms
+NVIDIA H100, 00000000:26:00.0, 1131480, 60 %, 50 %, 840 MiB, 23490 ms
+NVIDIA H100, 00000000:26:00.0, 1131479, 0 %, 0 %, 2 MiB, 23791 ms
+NVIDIA H100, 00000000:26:00.0, 1131584, 61 %, 56 %, 1150 MiB, 21859 ms
+NVIDIA H100, 00000000:26:00.0, 1131585, 0 %, 0 %, 2 MiB, 21950 ms
+NVIDIA H100, 00000000:26:00.0, 1131583, 0 %, 0 %, 2 MiB, 22180 ms
+NVIDIA H100, 00000000:26:00.0, 1131704, 0 %, 0 %, 2 MiB, 23896 ms
+NVIDIA H100, 00000000:26:00.0, 1131703, 53 %, 46 %, 836 MiB, 24031 ms
+NVIDIA H100, 00000000:26:00.0, 1131702, 0 %, 0 %, 2 MiB, 24193 ms
+NVIDIA H100, 00000000:26:00.0, 1131820, 54 %, 50 %, 1146 MiB, 22400 ms
+NVIDIA H100, 00000000:26:00.0, 1131819, 0 %, 0 %, 2 MiB, 22561 ms
+NVIDIA H100, 00000000:26:00.0, 1131936, 0 %, 0 %, 2 MiB, 23847 ms
+NVIDIA H100, 00000000:26:00.0, 1131938, 0 %, 0 %, 2 MiB, 23979 ms
+NVIDIA H100, 00000000:26:00.0, 1131937, 54 %, 47 %, 836 MiB, 24190 ms
+NVIDIA H100, 00000000:26:00.0, 1132045, 54 %, 50 %, 1146 MiB, 22173 ms
+NVIDIA H100, 00000000:26:00.0, 1132044, 0 %, 0 %, 2 MiB, 22462 ms
+NVIDIA H100, 00000000:26:00.0, 1132156, 0 %, 0 %, 2 MiB, 23835 ms
+NVIDIA H100, 00000000:26:00.0, 1132155, 53 %, 46 %, 836 MiB, 23885 ms
+NVIDIA H100, 00000000:26:00.0, 1132154, 0 %, 0 %, 2 MiB, 24184 ms
+NVIDIA H100, 00000000:26:00.0, 1132268, 54 %, 50 %, 1146 MiB, 22204 ms
+NVIDIA H100, 00000000:26:00.0, 1132267, 0 %, 0 %, 2 MiB, 22520 ms
+NVIDIA H100, 00000000:26:00.0, 1132384, 57 %, 48 %, 836 MiB, 23668 ms
+NVIDIA H100, 00000000:26:00.0, 1132385, 0 %, 0 %, 2 MiB, 23732 ms
+NVIDIA H100, 00000000:26:00.0, 1132383, 0 %, 0 %, 2 MiB, 23898 ms
+NVIDIA H100, 00000000:26:00.0, 1132502, 0 %, 0 %, 2 MiB, 22690 ms
+NVIDIA H100, 00000000:26:00.0, 1132501, 55 %, 50 %, 1146 MiB, 22923 ms
+NVIDIA H100, 00000000:26:00.0, 1132500, 0 %, 0 %, 2 MiB, 23150 ms
+NVIDIA H100, 00000000:26:00.0, 1132941, 56 %, 47 %, 836 MiB, 24430 ms
+NVIDIA H100, 00000000:26:00.0, 1132942, 0 %, 0 %, 2 MiB, 24494 ms
+NVIDIA H100, 00000000:26:00.0, 1132940, 0 %, 0 %, 2 MiB, 24772 ms
+NVIDIA H100, 00000000:26:00.0, 1133100, 0 %, 0 %, 2 MiB, 22197 ms
+NVIDIA H100, 00000000:26:00.0, 1133101, 55 %, 50 %, 1146 MiB, 22350 ms
+NVIDIA H100, 00000000:26:00.0, 1133102, 0 %, 0 %, 2 MiB, 22543 ms
+NVIDIA H100, 00000000:26:00.0, 1133212, 0 %, 0 %, 2 MiB, 23718 ms
+NVIDIA H100, 00000000:26:00.0, 1133210, 0 %, 0 %, 2 MiB, 23829 ms
+NVIDIA H100, 00000000:26:00.0, 1133211, 56 %, 47 %, 836 MiB, 23953 ms
+NVIDIA H100, 00000000:26:00.0, 1133316, 0 %, 0 %, 2 MiB, 22289 ms
+NVIDIA H100, 00000000:26:00.0, 1133317, 57 %, 51 %, 1146 MiB, 22395 ms
+NVIDIA H100, 00000000:26:00.0, 1133318, 0 %, 0 %, 2 MiB, 22574 ms
+NVIDIA H100, 00000000:A6:00.0, 1127580, 0 %, 0 %, 2 MiB, 21609 ms
+NVIDIA H100, 00000000:A6:00.0, 1127581, 60 %, 54 %, 1146 MiB, 21916 ms
+NVIDIA H100, 00000000:A6:00.0, 1127723, 59 %, 53 %, 1146 MiB, 21619 ms
+NVIDIA H100, 00000000:A6:00.0, 1127722, 0 %, 0 %, 2 MiB, 21920 ms
+NVIDIA H100, 00000000:A6:00.0, 1127862, 0 %, 0 %, 2 MiB, 21611 ms
+NVIDIA H100, 00000000:A6:00.0, 1127863, 59 %, 54 %, 1146 MiB, 21737 ms
+NVIDIA H100, 00000000:A6:00.0, 1127864, 0 %, 0 %, 2 MiB, 21994 ms
+NVIDIA H100, 00000000:A6:00.0, 1128158, 0 %, 0 %, 2 MiB, 21828 ms
+NVIDIA H100, 00000000:A6:00.0, 1128159, 60 %, 54 %, 1146 MiB, 22001 ms
+NVIDIA H100, 00000000:A6:00.0, 1128512, 61 %, 54 %, 1146 MiB, 21499 ms
+NVIDIA H100, 00000000:A6:00.0, 1128511, 0 %, 0 %, 2 MiB, 21552 ms
+NVIDIA H100, 00000000:A6:00.0, 1128513, 0 %, 0 %, 2 MiB, 21819 ms
+NVIDIA H100, 00000000:A6:00.0, 1128635, 62 %, 56 %, 1146 MiB, 21751 ms
+NVIDIA H100, 00000000:A6:00.0, 1128634, 0 %, 0 %, 2 MiB, 21955 ms
+NVIDIA H100, 00000000:A6:00.0, 1128781, 60 %, 56 %, 1146 MiB, 21782 ms
+NVIDIA H100, 00000000:A6:00.0, 1128780, 0 %, 0 %, 2 MiB, 21946 ms
+NVIDIA H100, 00000000:A6:00.0, 1128913, 0 %, 0 %, 2 MiB, 21559 ms
+NVIDIA H100, 00000000:A6:00.0, 1128914, 60 %, 56 %, 1146 MiB, 21616 ms
+NVIDIA H100, 00000000:A6:00.0, 1128915, 0 %, 0 %, 2 MiB, 21687 ms
+NVIDIA H100, 00000000:A6:00.0, 1129061, 0 %, 0 %, 2 MiB, 21558 ms
+NVIDIA H100, 00000000:A6:00.0, 1129062, 58 %, 54 %, 1146 MiB, 21662 ms
+NVIDIA H100, 00000000:A6:00.0, 1129063, 0 %, 0 %, 2 MiB, 21742 ms
+NVIDIA H100, 00000000:A6:00.0, 1129189, 63 %, 58 %, 1146 MiB, 21421 ms
+NVIDIA H100, 00000000:A6:00.0, 1129188, 0 %, 0 %, 2 MiB, 21474 ms
+NVIDIA H100, 00000000:A6:00.0, 1129190, 0 %, 0 %, 2 MiB, 21767 ms
+NVIDIA H100, 00000000:A6:00.0, 1129699, 63 %, 57 %, 1146 MiB, 21606 ms
+NVIDIA H100, 00000000:A6:00.0, 1129698, 0 %, 0 %, 2 MiB, 21716 ms
+NVIDIA H100, 00000000:A6:00.0, 1129840, 62 %, 56 %, 1146 MiB, 21247 ms
+NVIDIA H100, 00000000:A6:00.0, 1129839, 0 %, 0 %, 2 MiB, 21381 ms
+NVIDIA H100, 00000000:A6:00.0, 1129977, 58 %, 50 %, 840 MiB, 24333 ms
+NVIDIA H100, 00000000:A6:00.0, 1129976, 0 %, 0 %, 2 MiB, 24394 ms
+NVIDIA H100, 00000000:A6:00.0, 1130094, 58 %, 53 %, 1150 MiB, 22250 ms
+NVIDIA H100, 00000000:A6:00.0, 1130093, 0 %, 0 %, 2 MiB, 22222 ms
+NVIDIA H100, 00000000:A6:00.0, 1130095, 0 %, 0 %, 2 MiB, 22329 ms
+NVIDIA H100, 00000000:A6:00.0, 1130211, 56 %, 48 %, 840 MiB, 24280 ms
+NVIDIA H100, 00000000:A6:00.0, 1130210, 0 %, 0 %, 2 MiB, 24344 ms
+NVIDIA H100, 00000000:A6:00.0, 1130212, 0 %, 0 %, 2 MiB, 24434 ms
+NVIDIA H100, 00000000:A6:00.0, 1130321, 60 %, 54 %, 1150 MiB, 22238 ms
+NVIDIA H100, 00000000:A6:00.0, 1130320, 0 %, 0 %, 2 MiB, 22283 ms
+NVIDIA H100, 00000000:A6:00.0, 1130322, 0 %, 0 %, 2 MiB, 22562 ms
+NVIDIA H100, 00000000:A6:00.0, 1130425, 57 %, 49 %, 840 MiB, 24162 ms
+NVIDIA H100, 00000000:A6:00.0, 1130424, 0 %, 0 %, 2 MiB, 24278 ms
+NVIDIA H100, 00000000:A6:00.0, 1130426, 0 %, 0 %, 2 MiB, 24374 ms
+NVIDIA H100, 00000000:A6:00.0, 1130539, 58 %, 53 %, 1150 MiB, 22139 ms
+NVIDIA H100, 00000000:A6:00.0, 1130538, 0 %, 0 %, 2 MiB, 22395 ms
+NVIDIA H100, 00000000:A6:00.0, 1130656, 61 %, 50 %, 840 MiB, 23602 ms
+NVIDIA H100, 00000000:A6:00.0, 1130655, 0 %, 0 %, 2 MiB, 23644 ms
+NVIDIA H100, 00000000:A6:00.0, 1130773, 59 %, 53 %, 1150 MiB, 22600 ms
+NVIDIA H100, 00000000:A6:00.0, 1130772, 0 %, 0 %, 2 MiB, 22600 ms
+NVIDIA H100, 00000000:A6:00.0, 1131205, 0 %, 0 %, 2 MiB, 24270 ms
+NVIDIA H100, 00000000:A6:00.0, 1131204, 60 %, 50 %, 840 MiB, 24341 ms
+NVIDIA H100, 00000000:A6:00.0, 1131203, 0 %, 0 %, 2 MiB, 24514 ms
+NVIDIA H100, 00000000:A6:00.0, 1131372, 61 %, 55 %, 1150 MiB, 22053 ms
+NVIDIA H100, 00000000:A6:00.0, 1131371, 0 %, 0 %, 2 MiB, 22167 ms
+NVIDIA H100, 00000000:A6:00.0, 1131480, 0 %, 0 %, 2 MiB, 23391 ms
+NVIDIA H100, 00000000:A6:00.0, 1131481, 63 %, 52 %, 840 MiB, 23486 ms
+NVIDIA H100, 00000000:A6:00.0, 1131482, 0 %, 0 %, 2 MiB, 23604 ms
+NVIDIA H100, 00000000:A6:00.0, 1131585, 61 %, 55 %, 1150 MiB, 21870 ms
+NVIDIA H100, 00000000:A6:00.0, 1131586, 0 %, 0 %, 2 MiB, 21982 ms
+NVIDIA H100, 00000000:A6:00.0, 1131704, 57 %, 51 %, 836 MiB, 23831 ms
+NVIDIA H100, 00000000:A6:00.0, 1131705, 0 %, 0 %, 2 MiB, 23895 ms
+NVIDIA H100, 00000000:A6:00.0, 1131703, 0 %, 0 %, 2 MiB, 23934 ms
+NVIDIA H100, 00000000:A6:00.0, 1131821, 59 %, 55 %, 1146 MiB, 22230 ms
+NVIDIA H100, 00000000:A6:00.0, 1131820, 0 %, 0 %, 2 MiB, 22337 ms
+NVIDIA H100, 00000000:A6:00.0, 1131938, 57 %, 51 %, 836 MiB, 23932 ms
+NVIDIA H100, 00000000:A6:00.0, 1131939, 0 %, 0 %, 2 MiB, 23927 ms
+NVIDIA H100, 00000000:A6:00.0, 1131937, 0 %, 0 %, 2 MiB, 24096 ms
+NVIDIA H100, 00000000:A6:00.0, 1132045, 0 %, 0 %, 2 MiB, 22103 ms
+NVIDIA H100, 00000000:A6:00.0, 1132046, 60 %, 55 %, 1146 MiB, 22142 ms
+NVIDIA H100, 00000000:A6:00.0, 1132047, 0 %, 0 %, 2 MiB, 22222 ms
+NVIDIA H100, 00000000:A6:00.0, 1132156, 57 %, 51 %, 836 MiB, 23757 ms
+NVIDIA H100, 00000000:A6:00.0, 1132155, 0 %, 0 %, 2 MiB, 23790 ms
+NVIDIA H100, 00000000:A6:00.0, 1132157, 0 %, 0 %, 2 MiB, 23926 ms
+NVIDIA H100, 00000000:A6:00.0, 1132268, 0 %, 0 %, 2 MiB, 22111 ms
+NVIDIA H100, 00000000:A6:00.0, 1132269, 60 %, 55 %, 1146 MiB, 22198 ms
+NVIDIA H100, 00000000:A6:00.0, 1132270, 0 %, 0 %, 2 MiB, 22276 ms
+NVIDIA H100, 00000000:A6:00.0, 1132386, 0 %, 0 %, 2 MiB, 23499 ms
+NVIDIA H100, 00000000:A6:00.0, 1132384, 0 %, 0 %, 2 MiB, 23561 ms
+NVIDIA H100, 00000000:A6:00.0, 1132385, 60 %, 51 %, 836 MiB, 23655 ms
+NVIDIA H100, 00000000:A6:00.0, 1132502, 60 %, 54 %, 1146 MiB, 22624 ms
+NVIDIA H100, 00000000:A6:00.0, 1132501, 0 %, 0 %, 2 MiB, 22821 ms
+NVIDIA H100, 00000000:A6:00.0, 1132941, 0 %, 0 %, 2 MiB, 24329 ms
+NVIDIA H100, 00000000:A6:00.0, 1132942, 57 %, 49 %, 836 MiB, 24412 ms
+NVIDIA H100, 00000000:A6:00.0, 1132943, 0 %, 0 %, 2 MiB, 24527 ms
+NVIDIA H100, 00000000:A6:00.0, 1133101, 0 %, 0 %, 2 MiB, 22255 ms
+NVIDIA H100, 00000000:A6:00.0, 1133102, 62 %, 56 %, 1146 MiB, 22472 ms
+NVIDIA H100, 00000000:A6:00.0, 1133212, 60 %, 51 %, 836 MiB, 23650 ms
+NVIDIA H100, 00000000:A6:00.0, 1133211, 0 %, 0 %, 2 MiB, 23882 ms
+NVIDIA H100, 00000000:A6:00.0, 1133213, 0 %, 0 %, 2 MiB, 24273 ms
+NVIDIA H100, 00000000:A6:00.0, 1133317, 0 %, 0 %, 2 MiB, 22294 ms
+NVIDIA H100, 00000000:A6:00.0, 1133318, 62 %, 56 %, 1146 MiB, 22497 ms
+NVIDIA H100, 00000000:C6:00.0, 1127582, 59 %, 55 %, 1146 MiB, 21487 ms
+NVIDIA H100, 00000000:C6:00.0, 1127581, 0 %, 0 %, 2 MiB, 21815 ms
+NVIDIA H100, 00000000:C6:00.0, 1127723, 0 %, 0 %, 2 MiB, 21517 ms
+NVIDIA H100, 00000000:C6:00.0, 1127724, 60 %, 56 %, 1146 MiB, 21673 ms
+NVIDIA H100, 00000000:C6:00.0, 1127863, 0 %, 0 %, 2 MiB, 21277 ms
+NVIDIA H100, 00000000:C6:00.0, 1127864, 59 %, 55 %, 1146 MiB, 21927 ms
+NVIDIA H100, 00000000:C6:00.0, 1128160, 61 %, 56 %, 1146 MiB, 21155 ms
+NVIDIA H100, 00000000:C6:00.0, 1128159, 0 %, 0 %, 2 MiB, 21909 ms
+NVIDIA H100, 00000000:C6:00.0, 1128512, 0 %, 0 %, 2 MiB, 20667 ms
+NVIDIA H100, 00000000:C6:00.0, 1128513, 63 %, 57 %, 1146 MiB, 21764 ms
+NVIDIA H100, 00000000:C6:00.0, 1128635, 0 %, 0 %, 2 MiB, 21281 ms
+NVIDIA H100, 00000000:C6:00.0, 1128636, 58 %, 52 %, 1146 MiB, 21782 ms
+NVIDIA H100, 00000000:C6:00.0, 1128782, 60 %, 55 %, 1146 MiB, 21608 ms
+NVIDIA H100, 00000000:C6:00.0, 1128781, 0 %, 0 %, 2 MiB, 21678 ms
+NVIDIA H100, 00000000:C6:00.0, 1128914, 0 %, 0 %, 2 MiB, 21144 ms
+NVIDIA H100, 00000000:C6:00.0, 1128915, 63 %, 58 %, 1146 MiB, 21250 ms
+NVIDIA H100, 00000000:C6:00.0, 1129062, 0 %, 0 %, 2 MiB, 21571 ms
+NVIDIA H100, 00000000:C6:00.0, 1129063, 61 %, 56 %, 1146 MiB, 21670 ms
+NVIDIA H100, 00000000:C6:00.0, 1129189, 0 %, 0 %, 2 MiB, 21327 ms
+NVIDIA H100, 00000000:C6:00.0, 1129190, 61 %, 55 %, 1146 MiB, 21692 ms
+NVIDIA H100, 00000000:C6:00.0, 1129700, 61 %, 55 %, 1146 MiB, 21347 ms
+NVIDIA H100, 00000000:C6:00.0, 1129699, 0 %, 0 %, 2 MiB, 21522 ms
+NVIDIA H100, 00000000:C6:00.0, 1129840, 0 %, 0 %, 2 MiB, 21153 ms
+NVIDIA H100, 00000000:C6:00.0, 1129841, 61 %, 56 %, 1146 MiB, 21258 ms
+NVIDIA H100, 00000000:C6:00.0, 1129978, 55 %, 48 %, 840 MiB, 24166 ms
+NVIDIA H100, 00000000:C6:00.0, 1130095, 58 %, 54 %, 1150 MiB, 21882 ms
+NVIDIA H100, 00000000:C6:00.0, 1130212, 56 %, 49 %, 840 MiB, 24352 ms
+NVIDIA H100, 00000000:C6:00.0, 1130322, 55 %, 51 %, 1150 MiB, 22482 ms
+NVIDIA H100, 00000000:C6:00.0, 1130426, 54 %, 47 %, 840 MiB, 24304 ms
+NVIDIA H100, 00000000:C6:00.0, 1130540, 58 %, 54 %, 1150 MiB, 22041 ms
+NVIDIA H100, 00000000:C6:00.0, 1130657, 58 %, 48 %, 840 MiB, 23470 ms
+NVIDIA H100, 00000000:C6:00.0, 1130774, 57 %, 52 %, 1150 MiB, 22441 ms
+NVIDIA H100, 00000000:C6:00.0, 1131205, 58 %, 49 %, 840 MiB, 24191 ms
+NVIDIA H100, 00000000:C6:00.0, 1131373, 59 %, 53 %, 1150 MiB, 21488 ms
+NVIDIA H100, 00000000:C6:00.0, 1131482, 59 %, 50 %, 840 MiB, 23548 ms
+NVIDIA H100, 00000000:C6:00.0, 1131586, 57 %, 52 %, 1150 MiB, 21914 ms
+NVIDIA H100, 00000000:C6:00.0, 1131705, 56 %, 50 %, 836 MiB, 23822 ms
+NVIDIA H100, 00000000:C6:00.0, 1131822, 58 %, 54 %, 1146 MiB, 22204 ms
+NVIDIA H100, 00000000:C6:00.0, 1131939, 58 %, 52 %, 836 MiB, 23479 ms
+NVIDIA H100, 00000000:C6:00.0, 1132047, 58 %, 54 %, 1146 MiB, 22148 ms
+NVIDIA H100, 00000000:C6:00.0, 1132157, 56 %, 51 %, 836 MiB, 23842 ms
+NVIDIA H100, 00000000:C6:00.0, 1132270, 58 %, 54 %, 1146 MiB, 22207 ms
+NVIDIA H100, 00000000:C6:00.0, 1132386, 58 %, 51 %, 836 MiB, 23431 ms
+NVIDIA H100, 00000000:C6:00.0, 1132503, 59 %, 54 %, 1146 MiB, 22713 ms
+NVIDIA H100, 00000000:C6:00.0, 1132943, 58 %, 51 %, 836 MiB, 24455 ms
+NVIDIA H100, 00000000:C6:00.0, 1133103, 60 %, 55 %, 1146 MiB, 22142 ms
+NVIDIA H100, 00000000:C6:00.0, 1133213, 61 %, 53 %, 836 MiB, 23432 ms
+NVIDIA H100, 00000000:C6:00.0, 1133319, 60 %, 55 %, 1146 MiB, 22107 ms
