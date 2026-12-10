@@ -227,7 +227,7 @@ For our FP64 fused D2Q9 kernel, $I_{\mathrm{FP64}} = 142/144 \approx 0.986\;\mat
 
 \begin{table}[htbp]
   \centering
-  \caption{DelftBlue FP64 ceilings and Roofline bounds for fused D2Q9 BGK ($F=142\;\mathrm{FLOPs}$, $B=144\;\mathrm{B}$, $I_{\mathrm{FP64}}=0.986\;\mathrm{FLOP/B}$).}
+  \caption{DelftBlue and Helma FP64 ceilings and Roofline bounds for fused D2Q9 BGK ($F=142\;\mathrm{FLOPs}$, $B=144\;\mathrm{B}$, $I_{\mathrm{FP64}}=0.986\;\mathrm{FLOP/B}$).}
   \label{tab:hardware-bounds}
   \footnotesize
   \setlength{\tabcolsep}{4.5pt}
@@ -243,6 +243,9 @@ For our FP64 fused D2Q9 kernel, $I_{\mathrm{FP64}} = 142/144 \approx 0.986\;\mat
     \midrule
     1$\times$ A100 80GB PCIe (108 SMs) & 9{,}700 & 1{,}935.0 & 5.0 & 1{,}908.1 & 13{,}438 \\
     2$\times$ A100 80GB PCIe (agg.) & 19{,}400 & 3{,}870.0 & 5.0 & 3{,}816.3 & 26{,}875 \\
+    \midrule
+    1$\times$ H100 94GB HBM2e (Helma) & 30{,}000 & 2{,}400.0 & 12.5 & 2{,}366.7 & 16{,}667 \\
+    8$\times$ H100 94GB HBM2e (2 nodes) & 240{,}000 & 19{,}200.0 & 12.5 & 18{,}933.3 & 133{,}333 \\
     \bottomrule
   \end{tabular}
 \end{table}
@@ -527,20 +530,20 @@ Figures~\ref{fig:roofline-cpu} and~\ref{fig:roofline-gpu} map all measurements o
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.70\linewidth]{docs/roofline_cpu.pdf}
-  \caption{Algorithmic FP64 Roofline for a DelftBlue \texttt{compute-p1} CPU node (2$\times$ Xeon Gold 6248R, $1600\times 400$, $P=1$--$48$).}
+  \includegraphics[width=0.72\linewidth]{docs/roofline_cpu.pdf}
+  \caption{FP64 Roofline for a DelftBlue \texttt{compute-p1} CPU node ($2\times$ Xeon Gold 6248R, $P=1$--$48$), showing algorithmic intensity ($I_{\mathrm{alg}}=0.99\;\mathrm{FLOP/B}$), the physical cache write-allocate shift ($I_{\mathrm{RFO}}=0.66\;\mathrm{FLOP/B}$), and the pure-DRAM $4000\times 1000$ point.}
   \label{fig:roofline-cpu}
 \end{figure}
 
 \begin{figure}[htbp]
   \centering
-  \includegraphics[width=0.70\linewidth]{docs/roofline_gpu.pdf}
-  \caption{Algorithmic FP64 Roofline for DelftBlue NVIDIA A100 80GB PCIe and MIG \texttt{1g.10gb} GPUs across grid sizes and GPU counts.}
+  \includegraphics[width=0.74\linewidth]{docs/roofline_gpu.pdf}
+  \caption{Algorithmic FP64 Roofline ($I_{\mathrm{alg}}=0.99\;\mathrm{FLOP/B}$) across DelftBlue A100 80GB PCIe, MIG \texttt{1g.10gb} (including empirical STREAM Triad and AoS vs.\ SoA), and Helma 1--8$\times$ H100 94GB HBM2e GPUs.}
   \label{fig:roofline-gpu}
 \end{figure}
 
 \paragraph{GPU Roofline saturation, memory layout, and kernel details.}
-On $8000\times 2000$, our fused SoA CUDA kernel sustains $73.4\%$ of full A100 HBM2e peak ($1{,}420\;\mathrm{GB/s}$) and $80.5\%$ of theoretical MIG peak ($195\;\mathrm{GB/s}$). Measuring achievable MIG HBM2e bandwidth directly via \texttt{cudaMemcpy} Device-to-Device ($214.5\;\mathrm{GB/s}$) and FP64 STREAM Triad ($213.1\;\mathrm{GB/s}$, Table~\ref{tab:weak-scaling}) shows that our LBM kernel reaches \textbf{$90.7$--$91.3\%$ of empirical achievable GPU memory bandwidth}. Table~\ref{tab:ablations-nsys} confirms three architectural effects: (i)~SoA beats AoS by a stable $1.74$--$1.75\times$ (not the naive $9\times$ stride ratio because A100's L2 cache sectors coalesce neighbouring cell loads across the 72-byte AoS stride); (ii)~padding top/bottom solid ghost rows in \texttt{lbm\_mpi\_cuda} eliminates the per-direction \texttt{ys < 0 || ys >= ny} bounds checks present in \texttt{lbm\_cuda\_1gpu.cu}, lifting single-MIG $8000\times 2000$ throughput by $+48.7\%$ ($909 \to 1{,}351\;\mathrm{MLUPS}$); and (iii)~the $-13$--$17\%$ drop at $\texttt{block}=256, 512$ persists on $8000\times 2000$ (only $4\%$ tail waste), confirming register pressure (\texttt{double f[9]} reducing active warps/SM) as the primary cause. On 2 MIG slices, \texttt{nsys} explains why CUDA-aware vs.\ host-staged MPI differs by under $0.4\%$ on large grids: explicit pinned staging ($6.3+7.6\;\mu\mathrm{s}$ PCIe + $3.9\;\mu\mathrm{s}$ shared-memory MPI) vs.\ CUDA-aware UCX/IPC ($11.7\;\mu\mathrm{s}$ median \texttt{MPI\_Sendrecv}) differs by only $\sim 5\;\mu\mathrm{s/step}$ ($0.3\%$ of the $1.52\;\mathrm{ms}$ compute step), and on small $38.4\;\mathrm{kB}$ halos ($1600\times 400$) UCX IPC setup makes host-staged MPI $2.0\%$ faster.
+On $8000\times 2000$, our fused SoA CUDA kernel sustains $73.4\%$ of full A100 HBM2e peak ($1{,}420\;\mathrm{GB/s}$), $77.3\%$ of single-H100 94GB HBM2e peak ($1{,}855\;\mathrm{GB/s}$; $59.0\%$ strong / $65.7\%$ weak aggregate across 8 H100s on 2 nodes), and $80.5\%$ of theoretical MIG peak ($195\;\mathrm{GB/s}$). Measuring achievable MIG HBM2e bandwidth directly via \texttt{cudaMemcpy} Device-to-Device ($214.5\;\mathrm{GB/s}$) and FP64 STREAM Triad ($213.1\;\mathrm{GB/s}$, Table~\ref{tab:weak-scaling}) shows that our LBM kernel reaches \textbf{$90.7$--$91.3\%$ of empirical achievable GPU memory bandwidth}. Table~\ref{tab:ablations-nsys} confirms three architectural effects: (i)~SoA beats AoS by a stable $1.74$--$1.75\times$ (not the naive $9\times$ stride ratio because A100's L2 cache sectors coalesce neighbouring cell loads across the 72-byte AoS stride); (ii)~padding top/bottom solid ghost rows in \texttt{lbm\_mpi\_cuda} eliminates the per-direction \texttt{ys < 0 || ys >= ny} bounds checks present in \texttt{lbm\_cuda\_1gpu.cu}, lifting single-MIG $8000\times 2000$ throughput by $+48.7\%$ ($909 \to 1{,}351\;\mathrm{MLUPS}$); and (iii)~the $-13$--$17\%$ drop at $\texttt{block}=256, 512$ persists on $8000\times 2000$ (only $4\%$ tail waste), confirming register pressure (\texttt{double f[9]} reducing active warps/SM) as the primary cause. On 2 MIG slices, \texttt{nsys} explains why CUDA-aware vs.\ host-staged MPI differs by under $0.4\%$ on large grids: explicit pinned staging ($6.3+7.6\;\mu\mathrm{s}$ PCIe + $3.9\;\mu\mathrm{s}$ shared-memory MPI) vs.\ CUDA-aware UCX/IPC ($11.7\;\mu\mathrm{s}$ median \texttt{MPI\_Sendrecv}) differs by only $\sim 5\;\mu\mathrm{s/step}$ ($0.3\%$ of the $1.52\;\mathrm{ms}$ compute step), and on small $38.4\;\mathrm{kB}$ halos ($1600\times 400$) UCX IPC setup makes host-staged MPI $2.0\%$ faster.
 
 \paragraph{CPU Roofline ceiling, weak scaling, and write-allocate traffic.}
 CPU weak scaling (Table~\ref{tab:weak-scaling}) cleanly isolates DRAM-controller saturation from slab-shrinking overhead: even with fixed local size ($1600\times 100$, $23\;\mathrm{MB/rank}$) and constant halo size, $E_{\mathrm{weak}}$ drops from $95.2\%$ ($P=8$) to $87.6\%$ ($P=16$), $63.7\%$ ($P=32$), and $59.6\%$ ($P=48$, $1.11\;\mathrm{GB}$ total footprint) as all 48 cores saturate the 12 DDR4 channels and evict the $71.5\;\mathrm{MB}$ aggregate L3 cache. The 48-core grid sweep confirms both regimes: at $400\times 100$ ($2.1$ rows/rank), MPI halo sync limits throughput to $548.5\;\mathrm{MLUPS}$; at $1600\times 400$ ($92.2\;\mathrm{MB}$), partial L3 reuse sustains $966\;\mathrm{MLUPS}$ ($139.1\;\mathrm{GB/s}$ algorithmic; $\sim 209\;\mathrm{GB/s}$ physical with $72\;\mathrm{B/update}$ cache write-allocate); and at $4000\times 1000$ ($576\;\mathrm{MB} \gg 71.5\;\mathrm{MB}$ L3), pure DRAM streaming settles at $682.5\;\mathrm{MLUPS}$ ($98.3\;\mathrm{GB/s}$ algorithmic, $\sim 147\;\mathrm{GB/s}$ physical with write-allocate). Single-core performance ($4.2\;\mathrm{GB/s}$) additionally suffers from AoS+modulo inhibiting AVX-512 vectorisation.
