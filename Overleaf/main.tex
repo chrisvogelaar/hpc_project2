@@ -156,9 +156,40 @@ We parallelise LBM separately on multi-core CPUs (pure MPI) and on single/multip
 \begin{itemize}
     \item \textbf{Fused pull-streaming and collision:} Reading nine incoming populations from $A$ into registers, colliding, and writing nine updated values to the thread's \emph{own} cell in $B$ halves population memory traffic from $4Qb$ to $2Qb$ bytes/update and keeps all nine GPU global stores coalesced.
     \item \textbf{Double buffering:} Maintaining arrays $A$ and $B$ avoids read-after-write hazards and swaps buffers via a host pointer exchange. At our largest grid ($8000\times 2000$, FP64), $A$ and $B$ occupy $2.30\;\mathrm{GB}$, easily fitting in both an $80\;\mathrm{GB}$ A100 and a $10\;\mathrm{GB}$ MIG slice.
-    \item \textbf{Structure-of-Arrays (SoA) layout on GPU:} Storing $f[i][y][x]$ aligns adjacent $x$-neighbours contiguously per direction $i$, enabling coalesced 32-thread warp transactions instead of AoS's 72-byte ($9\times 8\;\mathrm{B}$) stride.
+    \item \textbf{Structure-of-Arrays (SoA) layout on GPU:} Storing $f[i][y][x]$ aligns adjacent $x$-neighbours contiguously per direction $i$, enabling coalesced 32-thread warp transactions instead of AoS's 72-byte ($9\times 8\;\mathrm{B}$) stride (Figure~\ref{fig:aos-vs-soa}, Table~\ref{tab:aos-soa-compare}).
     \item \textbf{Selective packed halo exchange:} Only three D2Q9 populations cross a horizontal slab interface upward ($f_{2,5,6}$) and three downward ($f_{4,7,8}$). Packing only these three populations cuts inter-GPU message volume $3\times$ ($3 N_x$ doubles/direction) and aggregates data into one message per neighbour to amortise latency.
 \end{itemize}
+
+\paragraph{Memory layout comparison: AoS vs.\ SoA.}
+Because FP64 D2Q9 LBM is memory-bandwidth bound, the ordering of the $9 N_x N_y$ populations in memory directly governs hardware utilisation. As illustrated in Figure~\ref{fig:aos-vs-soa} and summarised in Table~\ref{tab:aos-soa-compare}, \emph{Array-of-Structures} (AoS, used in \texttt{lbm\_mpi.c}) places all nine populations of cell $(x,y)$ contiguously, giving good single-cell spatial locality on scalar CPU loops and allowing contiguous full-row MPI sends without packing. On GPUs, however, adjacent threads within a 32-thread warp process neighbouring $x$-cells simultaneously and therefore access AoS at a 72-byte stride, fracturing memory transactions. \emph{Structure-of-Arrays} (SoA, used in our CUDA solvers) stores each direction $i$ in a separate contiguous plane so warp-adjacent threads issue coalesced 8-byte-stride loads and stores. Our templated solver \texttt{lbm\_mpi\_cuda\_modular} (\texttt{template <bool AOS>}) switches between both layouts at compile time for zero-overhead ablation; Section~\ref{sec:perf-results} (Table~\ref{tab:ablations-nsys} and Figure~\ref{fig:roofline-gpu}) confirms that SoA outperforms AoS by $1.71$--$1.75\times$ on A100 MIG hardware with identical numerical output.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.92\linewidth]{docs/aos_vs_soa.pdf}
+  \caption{Memory ordering and 32-thread GPU warp access pattern for Array-of-Structures (AoS) versus Structure-of-Arrays (SoA) in FP64 D2Q9 LBM.}
+  \label{fig:aos-vs-soa}
+\end{figure}
+
+\begin{table}[htbp]
+  \centering
+  \caption{Architectural comparison of AoS and SoA memory layouts for FP64 D2Q9 LBM.}
+  \label{tab:aos-soa-compare}
+  \scriptsize
+  \setlength{\tabcolsep}{4pt}
+  \resizebox{\linewidth}{!}{%
+  \begin{tabular}{lll}
+    \toprule
+    Aspect & Array-of-Structures (AoS) & Structure-of-Arrays (SoA) \\
+    \midrule
+    Index mapping & \texttt{((y * nx + x) * 9 + i)} & \texttt{((i * nrows + y) * nx + x)} \\
+    Contiguous in memory & All 9 directions $f_{0..8}$ of one cell & Same direction $f_i$ across adjacent $x$-cells \\
+    GPU warp access stride & $9 \times 8 = 72\;\mathrm{B}$ (strided; relies on L2 sectors) & $1 \times 8 = 8\;\mathrm{B}$ (fully coalesced transactions) \\
+    Horizontal halo exchange & Full row contiguous ($9N_x$ doubles, no pack) & Separate planes $\implies$ pack only 3 crossing $f_i$ ($3\times$ smaller) \\
+    Best suited for & Scalar CPU loops \& simple full-row CPU MPI & GPU warps (CUDA) \& SIMD-vectorised CPU loops \\
+    Measured GPU impact & Baseline ($771\;\mathrm{MLUPS}$, $45.9\%$ MIG peak) & \textbf{$1.71$--$1.75\times$ faster} ($1{,}351\;\mathrm{MLUPS}$, Table~\ref{tab:ablations-nsys}) \\
+    \bottomrule
+  \end{tabular}}
+\end{table}
 
 \subsection{Implementation details}
 \paragraph{Multi-core CPU MPI (\texttt{1AB\_one\_cpu/lbm\_mpi.c}).}
