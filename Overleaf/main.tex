@@ -573,6 +573,10 @@ Porting D2Q9 LBM across CPU MPI, single-GPU CUDA, and multi-GPU MPI+CUDA demonst
 
 \clearpage
 \appendix
+
+\section{Pseudo code}
+\label{app:pseudocode}
+
 \section{Pseudo code}
 \label{app:pseudocode}
 
@@ -596,7 +600,7 @@ $P=1$ and the multi-core solver for $P>1$.
 \State Allocate $A, B$ of size $n_x \times (n_{y,\text{loc}}+2) \times 9$ \Comment{2 ghost rows}
 \State Mark solid cells
 \State $A \gets f^{\text{eq}}(\rho = 1, \mathbf{u}_{\text{in}})$ \Comment{Initialize fluid cells}
-\State $t_0 \gets$ \mpi{MPI\_Wtime}
+\State \HL{$t_0 \gets$ \mpi{MPI\_Wtime}}
 \For{$t = 1, \dots, N_{\text{steps}}$}
     \State \HL{\Call{HaloExchange}{$A$}}
     \For{each own cell $(x, y)$}
@@ -607,7 +611,7 @@ $P=1$ and the multi-core solver for $P>1$.
     \EndFor
     \State Apply inlet/outlet on own rows; swap$(A, B)$
 \EndFor
-\State $t_{\max} \gets$ \mpi{MPI\_Reduce}$(\mpi{MPI\_Wtime} - t_0,\ \text{MAX})$
+\State \HL{$t_{\max} \gets$ \mpi{MPI\_Reduce}$(\mpi{MPI\_Wtime} - t_0,\ \text{MAX})$}
 \State \HL{Collect $\mathbf{u}$ on rank 0 with \mpi{MPI\_Gatherv}; \mpi{MPI\_Finalize}}
 \Statex
 \Procedure{HaloExchange}{$A$}
@@ -624,19 +628,17 @@ each cell and keeps all data on the GPU; $|\mathbf{u}|$ is copied to the host on
 \begin{algorithm}[htbp]
 \caption{D2Q9 LBM on a single GPU with CUDA (Part 2A).}
 \label{alg:lbm-cuda}
-\caption{D2Q9 LBM with 1D horizontal slab decomposition. Highlighted lines are the MPI calls needed for the parallelization.}
-\label{alg:lbm-mpi}
 \begin{algorithmic}[1]
 \Statex \textit{// Host (CPU)}
 \State Read $n_x, n_y, N_{\text{steps}}, \text{Re}$; \ $\tau \gets 3 u_{\text{in}} D / \text{Re} + \tfrac{1}{2}$
 \State \HLR{Allocate $A, B$ of size $9 \times n_y \times n_x$ on GPU with \mpi{cudaMalloc}} \Comment{SoA layout}
 \State \HLR{Allocate solid mask on GPU with \mpi{cudaMalloc}}
 \State \HLR{grid $\gets (\lceil n_x/128 \rceil, n_y)$, block $\gets (128, 1)$} \Comment{1 thread per cell}
-\State \HLR{\Call{InitKernel}{$A$, solid}\mpi{<<<grid, block>>>}} \Comment{Runs on GPU: mark solid, $A \gets f^{\text{eq}}(1, \mathbf{u}_{\text{in}})$}
+\State \HLR{\Call{InitKernel}{$A$, solid}\mpi{<<<grid, block>>>}} \Comment{on GPU: mark solid, $A \gets f^{\text{eq}}$}
 \State \HLR{$t_0 \gets$ \mpi{cudaEventRecord}}
 \For{$t = 1, \dots, N_{\text{steps}}$}
     \State \HLR{\Call{LBMStep}{$A, B$, solid}\mpi{<<<grid, block>>>}}
-    \State \HLR{\Call{Outlet}{$B$}\mpi{<<<...>>>}} \Comment{Neumann boundary on the right: copy column $n_x{-}2 \to n_x{-}1$}
+    \State \HLR{\Call{Outlet}{$B$}\mpi{<<<...>>>}} \Comment{copy column $n_x{-}2 \to n_x{-}1$}
     \State swap$(A, B)$ \Comment{pointers only}
 \EndFor
 \State \HLR{$t_1 \gets$ \mpi{cudaEventRecord}; \mpi{cudaEventSynchronize}}
@@ -647,8 +649,8 @@ each cell and keeps all data on the GPU; $|\mathbf{u}|$ is copied to the host on
 \Statex
 \Procedure{LBMStep}{$A, B$, solid} \Comment{Device (GPU), one thread}
     \State \HLR{$x \gets$ \mpi{blockIdx.x}$\cdot$\mpi{blockDim.x} $+$ \mpi{threadIdx.x}; \ $y \gets$ \mpi{blockIdx.y}}
-    \State \textbf{if} $x \ge n_x$ \textbf{or} solid$[x, y]$: \textbf{return}
-    \State $f_i \gets A[i][\mathbf{x} - \mathbf{e}_i]$, bounce-back if source is solid or outside domain \Comment{pull}
+    \State \textbf{if} $x \ge n_x$ \textbf{or} solid$[y][x]$: \textbf{return}
+    \State $f_i \gets A[i][\mathbf{x} - \mathbf{e}_i]$, bounce-back if source solid or outside domain \Comment{pull}
     \State $\rho, \mathbf{u} \gets \sum_i f_i,\ \sum_i f_i \mathbf{e}_i / \rho$
     \State $f_i \gets f_i - \frac{1}{\tau}\left(f_i - f_i^{\text{eq}}(\rho, \mathbf{u})\right)$ \Comment{collide}
     \State \textbf{if} $x = 0$: $f_i \gets f_i^{\text{eq}}(1, \mathbf{u}_{\text{in}})$ \Comment{inlet}
@@ -664,58 +666,6 @@ three-population halos with host-staged or CUDA-aware MPI.
 
 \begin{algorithm}[htbp]
 \caption{D2Q9 LBM on multiple GPUs with MPI + CUDA (Parts 2B/2B2; one rank per GPU, horizontal slabs).}
-\label{alg:lbm-mpi-cuda}
-% ... algorithm body unchanged ...
-\end{algorithm}
-
-\paragraph{Communication/computation overlap.}
-With \texttt{overlap = 1}, Algorithm~\ref{alg:lbm-overlap} replaces lines~12--14 of
-Algorithm~\ref{alg:lbm-mpi-cuda}: interior rows are updated while the halo is exchanged
-(Figure~\ref{fig:overlap-timeline}, Equation~(9)).
-
-\begin{algorithm}[htbp]
-\caption{One time step with communication/computation overlap (\texttt{overlap = 1}) on each MPI rank.}
-\label{alg:lbm-overlap}
-% ... algorithm body unchanged ...
-\end{algorithm}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=\linewidth]{docs/overlap_timeline.pdf}
-  \caption{One time step on one rank without (top) and with (bottom) overlap
-           (Algorithm~\ref{alg:lbm-overlap}); durations are illustrative.}
-  \label{fig:overlap-timeline}
-\end{figure}
-
-
-
-
-
-
-
-
-
-
-
-
-
-Pseudo code for 1A (one CPU) and 1B (parallelization across multiple CPUs). Highlighted lines contain MPI calls.  
-
-
-Pseudo code for 2A. Red highlighted lines contain code neccesary for GPU parallelization using cuda.
-\begin{algorithm}[htbp]
-\caption{D2Q9 LBM on a single GPU with CUDA. Highlighted lines are the CUDA calls needed for the GPU parallelization.}
-\label{alg:lbm-cuda}
-
-\end{algorithm}
-
-Notes:
-\begin{itemize}
-    \item We only measure the time-stepping loop, as this is the part of the program that scales with $N_{\mathrm{steps}}$. Device-to-host copies of $|\mathbf{u}|$ happen only once after timing completes; if intermediate snapshots were exported for an animation, transfer time would become relevant.
-\end{itemize}
-
-\begin{algorithm}[htbp]
-\caption{D2Q9 LBM on multiple GPUs with MPI + CUDA (one MPI rank per GPU, 1D horizontal slabs). Yellow: MPI calls; red: CUDA calls.}
 \label{alg:lbm-mpi-cuda}
 \begin{algorithmic}[1]
 \Statex \textit{// Host (CPU), one MPI rank per GPU}
@@ -763,8 +713,13 @@ Notes:
 \end{algorithmic}
 \end{algorithm}
 
+\paragraph{Communication/computation overlap.}
+With \texttt{overlap = 1}, Algorithm~\ref{alg:lbm-overlap} replaces lines~12--14 of
+Algorithm~\ref{alg:lbm-mpi-cuda}: interior rows are updated while the halo is exchanged
+(Figure~\ref{fig:overlap-timeline}, Equation~(9)).
+
 \begin{algorithm}[htbp]
-\caption{One time step with communication/computation overlap (\texttt{overlap = 1}) on each MPI rank. Highlighted lines are what make the overlap possible.}
+\caption{One time step with communication/computation overlap (\texttt{overlap = 1}) on each MPI rank.}
 \label{alg:lbm-overlap}
 \begin{algorithmic}[1]
 \Statex \textit{// Setup (once, before the time loop)}
@@ -794,8 +749,8 @@ Notes:
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=\linewidth]{docs/overlap_timeline.pdf}
-  \caption{Time line of one time step on one rank, without and with
-           communication/computation overlap. Durations are illustrative.}
+  \caption{One time step on one rank without (top) and with (bottom) overlap
+           (Algorithm~\ref{alg:lbm-overlap}); durations are illustrative.}
   \label{fig:overlap-timeline}
 \end{figure}
 
