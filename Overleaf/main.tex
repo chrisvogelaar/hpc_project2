@@ -270,33 +270,34 @@ All benchmarks ran on DelftBlue \citep{DelftBlueCPU,DelftBlueGPU} under \texttt{
 
 \begin{table}[htbp]
   \centering
-  \caption{DelftBlue experimental configurations, build flags, and protocols ($\mathrm{Re}=100$, $u_{\mathrm{in}}=0.05$, FP64).}
+  \caption{DelftBlue and Helma experimental configurations, build flags, and protocols ($\mathrm{Re}=100$, $u_{\mathrm{in}}=0.05$, FP64).}
   \label{tab:exp-setup}
-  \footnotesize
-  \setlength{\tabcolsep}{4pt}
+  \scriptsize
+  \setlength{\tabcolsep}{3pt}
+  \resizebox{\linewidth}{!}{%
   \begin{tabular}{lllll}
     \toprule
     Experiment & Partition / Hardware & Modules & Compiler \& Flags & Grid / Steps / Reps \\
     \midrule
-    CPU strong & \texttt{compute-p1}: 2$\times$ Xeon 6248R & \texttt{2026 cpu}, & \texttt{mpicc -O3 -lm} & $1600{\times}400$, 5k steps \\
-    scaling & (48 cores), $P \in \{1..16,32,48\}$ & \texttt{openmpi} & \texttt{-march=native --cpu-bind=cores} & 500 warm-up, 5 reps \\
+    CPU strong & \texttt{compute-p1}: 2$\times$ Xeon 6248R & \texttt{2026 cpu}, & \texttt{mpicc -O3 -march=native -lm} & $1600{\times}400$, 5k steps \\
+    scaling & (48c), $P \in \{1..16,32,48\}$ & \texttt{openmpi} & \texttt{--cpu-bind=cores} & 500 warm-up, 5 reps \\
     \midrule
-    CPU weak \& & \texttt{compute-p1} (48 cores), & \texttt{2026 cpu}, & \texttt{mpicc -O3 -lm} & $1600{\times}100P$ (2k st, 3 reps) \\
-    grid sweep & $P \in \{1..48\}$; 48c grids & \texttt{openmpi} & \texttt{-march=native --cpu-bind=cores} & $400{\times}100$--$4000{\times}1000$ (3 reps) \\
+    CPU weak \& & \texttt{compute-p1} (48c), & \texttt{2026 cpu}, & \texttt{mpicc -O3 -march=native -lm} & $1600{\times}100P$ (2k st, 3 reps) \\
+    grid sweep & $P \in \{1..48\}$; 48c grids & \texttt{openmpi} & \texttt{--cpu-bind=cores} & $400{\times}100$--$4000{\times}1000$ (3 reps) \\
     \midrule
-    1-GPU block & \texttt{gpu-a100-small}: A100 MIG & \texttt{2026}, & \texttt{nvcc -O3 -arch=sm\_80} & $1600{\times}400$, 5k steps \\
-    sweep & \texttt{1g.10gb}, $\texttt{block} \in \{32..512\}$ & \texttt{cuda} & & 500 warm-up, 5 reps \\
+    1-GPU block & \texttt{gpu-a100-small}: MIG & \texttt{2026}, & \texttt{nvcc -O3 -arch=sm\_80} & $1600{\times}400$, 5k steps \\
+    sweep & \texttt{1g.10gb}, $\texttt{b} \in \{32..512\}$ & \texttt{cuda} & & 500 warm-up, 5 reps \\
     \midrule
-    Multi-GPU & \texttt{gpu-a100} (A100) \& & \texttt{2026 gpu}, & \texttt{nvcc -O3 -arch=sm\_80} & Strong: $4000{\times}1000$ (20k), $8000{\times}2000$ (10k) \\
-    strong/weak & \texttt{gpu-a100-small} (MIG), $\texttt{b}=128$ & \texttt{cuda/12.5}, \texttt{openmpi} & \texttt{-ccbin mpicxx -DCUDA\_AWARE} & Weak (MIG) + D2D/Triad BW, 3 reps \\
+    Multi-GPU & \texttt{gpu-a100} \& \texttt{-small}, & \texttt{2026 gpu}, & \texttt{nvcc -O3 -arch=sm\_80} & Strong: $4000{\times}1000$, $8000{\times}2000$ \\
+    strong/weak & 1--2 GPUs, $\texttt{b}=128$ & \texttt{cuda/12.5}, \texttt{openmpi} & \texttt{-ccbin mpicxx -DCUDA\_AWARE} & Weak (MIG) + D2D/Triad, 3 reps \\
     \midrule
     MIG ablations & \texttt{gpu-a100-small} (1--2 MIGs), & \texttt{2026 gpu}, & \texttt{lbm\_mpi\_cuda\_modular} (\texttt{-x cu}) & \texttt{soa}/\texttt{aos}; \texttt{aware}/\texttt{host}; $8000{\times}2000$ \\
-    \& \texttt{nsys} & \texttt{nsys} 2024.2 (\texttt{--trace=cuda,mpi}) & \texttt{cuda/12.5}, \texttt{openmpi} & \texttt{-DCUDA\_AWARE} vs.\ host-staged & block sweep; 50-step \texttt{nsys} timeline \\
+    \& \texttt{nsys} & \texttt{nsys} 2024.2 (\texttt{cuda,mpi}) & \texttt{cuda/12.5}, \texttt{openmpi} & \texttt{-DCUDA\_AWARE} vs.\ host & block sweep; 50-step \texttt{nsys} \\
     \midrule
-    Multi-node & Helma \texttt{h100}: 2$\times$4 NVIDIA & CUDA 13.x, & Extended MPI+CUDA SoA, & Strong: $8000{\times}2000$ ($10\text{k}{\cdot}P$ st); Weak: \\
-    1--8 GPUs & H100 94GB ($P\in\{1,2,4,8\}$) & MPI (J.~Thies) & \texttt{split=y/x}, \texttt{overlap=0/1} & $4\text{M}$ cells/GPU (40k st), 3 reps (96 runs) \\
+    Multi-node & Helma \texttt{h100}: 2$\times$4 H100 & CUDA 13.x, & Extended MPI+CUDA SoA, & Strong: $8000{\times}2000$ ($10\text{k}{\cdot}P$ st) \\
+    1--8 GPUs & 94GB ($P\in\{1,2,4,8\}$) & MPI (J.~Thies) & \texttt{split=y/x}, \texttt{overlap=0/1} & Weak: 4M/GPU (40k st), 3 reps \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
 \end{table}
 
 \subsection{Correctness results}
@@ -312,10 +313,11 @@ Figure~\ref{fig:velocity-cpu} confirms physically consistent flow on $800\times 
 
 \begin{table}[htbp]
   \centering
-  \caption{Global fluid mass $\sum_{\mathbf{x}\in\Omega_f}\rho(\mathbf{x})$ consistency across sequential, CPU MPI, 1-GPU, and 2-GPU runs ($\mathrm{Re}=100$, FP64).}
+  \caption{Global fluid mass $\sum_{\mathbf{x}\in\Omega_f}\rho(\mathbf{x})$ consistency across sequential, CPU MPI, 1-GPU, and multi-GPU runs ($\mathrm{Re}=100$, FP64).}
   \label{tab:correctness}
   \footnotesize
-  \setlength{\tabcolsep}{4.5pt}
+  \setlength{\tabcolsep}{4pt}
+  \resizebox{\linewidth}{!}{%
   \begin{tabular}{llrrl}
     \toprule
     Grid & Implementation / Sweep & Steps & $\tau$ & Final total mass \\
@@ -325,7 +327,7 @@ Figure~\ref{fig:velocity-cpu} confirms physically consistent flow on $800\times 
     $8000{\times}2000$ & 1 GPU vs.\ 2 GPUs (full A100 and MIG) & 10{,}000 & 1.10 & $15{,}882{,}014.222768$ vs.\ $.222767$ ($\Delta_{\mathrm{rel}}{=}6.3{\times}10^{-14}$) \\
     $8000{\times}2000$ & 1--8 H100s, \texttt{split=y/x}, \texttt{overlap=0/1} & 10k--80k & 1.10 & Identical across \texttt{split}/\texttt{overlap} ($\Delta_{\mathrm{rel}}{\le}6.3{\times}10^{-14}$) \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
 \end{table}
 
 \subsection{Performance results}
@@ -447,6 +449,7 @@ Table~\ref{tab:weak-scaling} reports weak scaling ($N_y \propto P$ at fixed $N_x
   \label{tab:weak-scaling}
   \scriptsize
   \setlength{\tabcolsep}{2.8pt}
+  \resizebox{\linewidth}{!}{%
   \begin{tabular}{lrrrrr|llrrrr}
     \toprule
     \multicolumn{6}{c|}{\textbf{CPU Weak Scaling (\texttt{compute-p1}, $1600{\times}100P$)}} & \multicolumn{6}{c}{\textbf{GPU Weak Scaling (MIG \texttt{1g.10gb})}} \\
@@ -461,7 +464,7 @@ Table~\ref{tab:weak-scaling} reports weak scaling ($N_y \propto P$ at fixed $N_x
     32 & $1600{\times}3200$ & $16.98\pm 0.02$ & $603.2$ & $86.9$  & $63.7\%$  & \multicolumn{6}{l}{\texttt{cudaMemcpy} D2D: $214.5\;\mathrm{GB/s}$ ($88.7\%$ peak)} \\
     48 & $1600{\times}4800$ & $18.17\pm 0.89$ & $846.6$ & $121.9$ & $59.6\%$  & \multicolumn{6}{l}{FP64 STREAM Triad: $213.1\;\mathrm{GB/s}$ ($88.1\%$ peak)} \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
 \end{table}
 
 \paragraph{Multi-node 1--8 GPU scaling, overlap, and decomposition axis (Helma H100).}
@@ -473,6 +476,7 @@ To evaluate scaling past DelftBlue's 2-GPU student limit, Table~\ref{tab:h100-sc
   \label{tab:h100-scaling}
   \scriptsize
   \setlength{\tabcolsep}{3.0pt}
+  \resizebox{\linewidth}{!}{%
   \begin{tabular}{rrlrrrr|rrlrrrr}
     \toprule
     \multicolumn{7}{c|}{\textbf{Strong Scaling ($8000{\times}2000$, 1--2 nodes)}} & \multicolumn{7}{c}{\textbf{Weak Scaling ($4\text{M}$ cells/GPU, 40k steps)}} \\
@@ -488,7 +492,7 @@ To evaluate scaling past DelftBlue's 2-GPU student limit, Table~\ref{tab:h100-sc
     8 & 2 & \texttt{x, ovl=0} & $77{,}556$ & $11{,}168$& $75.2\%$  & ---       & 8 & 2 & $11314{\times}2828$ (\texttt{1})& $87{,}544$ & $12{,}606$& $90.7\%$  & $+1.6\%$  \\
     8 & 2 & \texttt{y, ovl=1} & $78{,}613$ & $11{,}320$& $76.3\%$  & $+4.3\%$  & 8 & 2 & $11314{\times}2828$ (\texttt{x,1})&$86{,}085$& $12{,}396$& $89.1\%$  & $-0.2\%$  \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
 \end{table}
 
 \paragraph{GPU memory layout, halo mode, and Nsight Systems profiling (MIG \texttt{1g.10gb}).}
@@ -500,6 +504,7 @@ Table~\ref{tab:ablations-nsys} reports controlled ablations of \texttt{lbm\_mpi\
   \label{tab:ablations-nsys}
   \scriptsize
   \setlength{\tabcolsep}{2.6pt}
+  \resizebox{\linewidth}{!}{%
   \begin{tabular}{lrrrrr|lrr}
     \toprule
     \multicolumn{6}{c|}{\textbf{Layout \& Halo-Mode Ablations (MIG \texttt{1g.10gb})}} & \multicolumn{3}{c}{\textbf{\texttt{nsys} 2-GPU Breakdown ($4000{\times}1000$)}} \\
@@ -514,7 +519,7 @@ Table~\ref{tab:ablations-nsys} reports controlled ablations of \texttt{lbm\_mpi\
     Halo $4000{\times}1000$ & 2 & \texttt{aware} / \texttt{host} & $2{,}554$ / $2{,}546$ & $368$ / $367$ & $1.003\times$ & \texttt{cudaMemcpy} D2H+H2D med.\ & --- & $6.3{+}7.6$ \\
     Halo $8000{\times}2000$ & 2 & \texttt{aware} / \texttt{host} & $2{,}671$ / $2{,}662$ & $385$ / $383$ & $1.004\times$ & \texttt{MPI\_Sendrecv} med.\ ($\mu$s) & $11.7$ & $3.9$ \\
     \bottomrule
-  \end{tabular}
+  \end{tabular}}
 \end{table}
 
 \subsection{Discussion in relation to the theory}
