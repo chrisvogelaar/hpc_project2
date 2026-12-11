@@ -1,0 +1,90 @@
+NVIDIA A100 80GB PCIe
+=== layout=soa block=64 rep=1 ===
+time 16.227 s   9859.9 MLUPS (9859.9 per GPU)   total mass 15882014.222768
+=== layout=soa block=64 rep=2 ===
+time 16.253 s   9844.1 MLUPS (9844.1 per GPU)   total mass 15882014.222768
+=== layout=soa block=64 rep=3 ===
+time 16.283 s   9826.2 MLUPS (9826.2 per GPU)   total mass 15882014.222768
+=== layout=soa block=128 rep=1 ===
+time 16.236 s   9854.8 MLUPS (9854.8 per GPU)   total mass 15882014.222768
+=== layout=soa block=128 rep=2 ===
+time 16.263 s   9838.1 MLUPS (9838.1 per GPU)   total mass 15882014.222768
+=== layout=soa block=128 rep=3 ===
+time 16.276 s   9830.7 MLUPS (9830.7 per GPU)   total mass 15882014.222768
+=== layout=soa block=256 rep=1 ===
+time 18.057 s   8860.6 MLUPS (8860.6 per GPU)   total mass 15882014.222768
+=== layout=soa block=256 rep=2 ===
+time 18.513 s   8642.7 MLUPS (8642.7 per GPU)   total mass 15882014.222768
+=== layout=soa block=256 rep=3 ===
+time 18.019 s   8879.7 MLUPS (8879.7 per GPU)   total mass 15882014.222768
+=== layout=soa block=512 rep=1 ===
+time 19.535 s   8190.3 MLUPS (8190.3 per GPU)   total mass 15882014.222768
+=== layout=soa block=512 rep=2 ===
+time 19.596 s   8164.9 MLUPS (8164.9 per GPU)   total mass 15882014.222768
+=== layout=soa block=512 rep=3 ===
+time 19.646 s   8144.1 MLUPS (8144.1 per GPU)   total mass 15882014.222768
+=== layout=soa block=1024 rep=1 ===
+CUDA error "too many resources requested for launch" at lbm_mpi_cuda.cu:515
+[2026-12-02T13:48:50.694] error: *** STEP 1566483.12 ON gpu012 CANCELLED AT 2026-12-02T13:48:50 DUE TO TASK FAILURE ***
+srun: error: gpu012: task 0: Exited with exit code 1
+srun: Terminating StepId=1566483.12
+=== layout=soa block=1024 rep=2 ===
+CUDA error "too many resources requested for launch" at lbm_mpi_cuda.cu:515
+[2026-12-02T13:48:51.777] error: *** STEP 1566483.13 ON gpu012 CANCELLED AT 2026-12-02T13:48:51 DUE TO TASK FAILURE ***
+srun: error: gpu012: task 0: Exited with exit code 1
+srun: Terminating StepId=1566483.13
+=== layout=soa block=1024 rep=3 ===
+CUDA error "too many resources requested for launch" at lbm_mpi_cuda.cu:515
+[2026-12-02T13:48:52.845] error: *** STEP 1566483.14 ON gpu012 CANCELLED AT 2026-12-02T13:48:52 DUE TO TASK FAILURE ***
+srun: error: gpu012: task 0: Terminated
+srun: Terminating StepId=1566483.14
+srun: Force Terminated StepId=1566483.14
+=== layout=aos block=64 rep=1 ===
+time 36.388 s   4397.1 MLUPS (4397.1 per GPU)   total mass 15882014.222768
+=== layout=aos block=64 rep=2 ===
+time 36.698 s   4360.0 MLUPS (4360.0 per GPU)   total mass 15882014.222768
+=== layout=aos block=64 rep=3 ===
+time 36.768 s   4351.6 MLUPS (4351.6 per GPU)   total mass 15882014.222768
+=== layout=aos block=128 rep=1 ===
+time 37.669 s   4247.6 MLUPS (4247.6 per GPU)   total mass 15882014.222768
+=== layout=aos block=128 rep=2 ===
+time 36.274 s   4410.9 MLUPS (4410.9 per GPU)   total mass 15882014.222768
+=== layout=aos block=128 rep=3 ===
+time 37.404 s   4277.6 MLUPS (4277.6 per GPU)   total mass 15882014.222768
+=== layout=aos block=256 rep=1 ===
+time 37.136 s   4308.5 MLUPS (4308.5 per GPU)   total mass 15882014.222768
+=== layout=aos block=256 rep=2 ===
+time 36.923 s   4333.3 MLUPS (4333.3 per GPU)   total mass 15882014.222768
+=== layout=aos block=256 rep=3 ===
+time 38.107 s   4198.7 MLUPS (4198.7 per GPU)   total mass 15882014.222768
+=== layout=aos block=512 rep=1 ===
+time 37.065 s   4316.8 MLUPS (4316.8 per GPU)   total mass 15882014.222768
+=== layout=aos block=512 rep=2 ===
+time 38.165 s   4192.3 MLUPS (4192.3 per GPU)   total mass 15882014.222768
+=== layout=aos block=512 rep=3 ===
+time 37.847 s   4227.6 MLUPS (4227.6 per GPU)   total mass 15882014.222768
+=== layout=aos block=1024 rep=1 ===
+CUDA error "too many resources requested for launch" at lbm_mpi_cuda.cu:515
+[2026-12-02T13:56:40.701] error: *** STEP 1566483.27 ON gpu012 CANCELLED AT 2026-12-02T13:56:40 DUE TO TASK FAILURE ***
+srun: error: gpu012: task 0: Exited with exit code 1
+srun: Terminating StepId=1566483.27
+=== layout=aos block=1024 rep=2 ===
+CUDA error "too many resources requested for launch" at lbm_mpi_cuda.cu:515
+[2026-12-02T13:56:42.745] error: *** STEP 1566483.28 ON gpu012 CANCELLED AT 2026-12-02T13:56:42 DUE TO TASK FAILURE ***
+srun: error: gpu012: task 0: Exited with exit code 1
+srun: Terminating StepId=1566483.28
+=== layout=aos block=1024 rep=3 ===
+CUDA error "too many resources requested for launch" at lbm_mpi_cuda.cu:515
+[2026-12-02T13:56:43.843] error: *** STEP 1566483.29 ON gpu012 CANCELLED AT 2026-12-02T13:56:43 DUE TO TASK FAILURE ***
+srun: error: gpu012: task 0: Exited with exit code 1
+srun: Terminating StepId=1566483.29
+
+===== mean MLUPS per layout and block size =====
+aos 128        4312.0 MLUPS
+aos 256        4280.2 MLUPS
+aos 512        4245.6 MLUPS
+aos 64         4369.6 MLUPS
+soa 128        9841.2 MLUPS
+soa 256        8794.3 MLUPS
+soa 512        8166.4 MLUPS
+soa 64         9843.4 MLUPS

@@ -12,6 +12,7 @@ lbm_cuda_1gpu
 *.png
 slurm-*.out
 test*.sh
+test*.out
 
 # Python
 __pycache__/
