@@ -11,6 +11,7 @@ import matplotlib.patches as patches
 REPO = pathlib.Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(REPO / "benchmarks"))
 import generate_rooflines as gr  # noqa: E402
+import generate_cpu_cache_plot as gccp  # noqa: E402
 
 ASSETS = REPO / "presentation" / "assets"
 ASSETS.mkdir(parents=True, exist_ok=True)
@@ -320,9 +321,10 @@ def main():
     # 1. Copy velocity_cpu.png
     shutil.copy2(REPO / "docs" / "velocity_cpu.png", ASSETS / "velocity_cpu.png")
 
-    # 2. Render Roofline PNGs using the exact same verified functions
+    # 2. Render Roofline & CPU cache-residency PNGs using the exact same verified functions
     gr.make_cpu_roofline(str(ASSETS / "roofline_cpu.png"))
     gr.make_gpu_roofline(str(ASSETS / "roofline_gpu.png"))
+    gccp.make_cpu_cache_plot(ASSETS / "cpu_cache_scaling.png")
 
     # 3. Render AoS vs SoA diagram as PNG
     code = (REPO / "benchmarks" / "generate_aos_soa_diagram.py").read_text(encoding="utf-8")
