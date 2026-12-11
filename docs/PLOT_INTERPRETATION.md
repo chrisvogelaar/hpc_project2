@@ -239,7 +239,7 @@ Understanding six recurring quantities makes every performance plot in this proj
   - Dark navy solid line: Full 48-core node (264 GB/s, 3.84 TFLOP/s, ridge $I^* = 14.5\;\text{FLOP/B}$).
   - Light blue dashed line: 1 socket / 24 cores (132 GB/s, 1.92 TFLOP/s).
 - **Vertical intensity lines:**
-  - Dotted grey line at $I_{\mathrm{alg}} = 0.99\;\text{FLOP/B}$: Ideal fused algorithmic intensity (node bandwidth roof here is **260 GFLOP/s**, well below the 3,840 GFLOP/s compute peak).
+  - Dotted grey line at $I_{\mathrm{alg}} = 0.99\;\text{FLOP/B}$: Ideal fused algorithmic fig:cpu-cache-scalingintensity (node bandwidth roof here is **260 GFLOP/s**, well below the 3,840 GFLOP/s compute peak).
   - Dash-dotted rose line at $I_{\mathrm{RFO}} = 0.66\;\text{FLOP/B}$: Effective physical intensity after accounting for x86 cache **write-allocate (Read-For-Ownership)**, which reads cache lines of output array $B$ before overwriting them (+72 B/cell $\implies 216\;\text{B/cell}$ total).
 - **Data points & how to read them:**
   - **Coloured circles climbing up $I_{\mathrm{alg}}$ ($P = 1, 4, 8, 16, 32, 48$ on $1600\times 400$):** Performance climbs from 4.2 GF/s ($P=1$) to **137.2 GF/s** at $P=48$ (**52.7%** of the 260 GF/s algorithmic roof). Notice that $P=1$ sits very low because one scalar core cannot saturate 12 DDR4 channels (and AoS + modulo indexing inhibit AVX-512 vectorisation).
