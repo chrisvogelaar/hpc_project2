@@ -217,7 +217,6 @@ Slide 0 (~25s): Introduce project: scaling a 2D fluid-flow stencil (Lattice Bolt
   - Like the **2D Jacobi PDE stencil** from our MPI lab, but each grid cell stores **9 directional values** $f_0 \dots f_8$ instead of 1 scalar.
   - Every time step: **pull** 9 values from nearest neighbours (*streaming*) + **update** locally (*collision*).
   - Regular grid + heavy memory traffic per FLOP $\implies$ textbook **memory-bandwidth benchmark** for CPU vs. GPU.
-- **Test Case (FP64):** 2D channel flow past a cylinder ($\mathrm{Re}=100$), grids up to **$11314 \times 2828$** ($3.2 \times 10^7$ cells).
 - **Throughput unit:** **MLUPS / GLUPS** = Million / Billion grid cells updated per second.
 
 </div>
@@ -260,8 +259,6 @@ Slide 1 (~55s): Ground LBM directly in what peers know from WI4049TU: it's an ex
    - memory layout `soa` / `aos`
    - decomposition axis `split=y` / `x`
    - halo overlap `overlap=0` / `1`
-
-Every variant uses the same physics, so we can compare them like for like.
 
 </div>
 </div>
