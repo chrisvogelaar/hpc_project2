@@ -34,7 +34,9 @@ def roofline(I: np.ndarray, bw_gbps: float, peak_gflops: float) -> np.ndarray:
     return np.minimum(bw_gbps * I, peak_gflops)
 
 
-def make_cpu_roofline(out_path: str) -> None:
+def make_cpu_roofline(out_path: str, rfo_on_largest_grid: bool = False) -> None:
+    """CPU roofline. rfo_on_largest_grid=True (slides) draws the write-allocate shift for the
+    pure-DRAM 4000x1000 grid instead of the cache-assisted 1600x400 grid (report default)."""
     fig, ax = plt.subplots(figsize=(8.4, 4.4))
 
     I = np.logspace(np.log10(0.25), np.log10(35.0), 600)
@@ -98,12 +100,18 @@ def make_cpu_roofline(out_path: str) -> None:
                 fontsize=8.1, va="center", color="#8c3b00", bbox=PILL,
                 arrowprops=dict(arrowstyle="-", color="#c06c2b", lw=0.75))
 
-    # RFO horizontal shift marker for P=48 (1600x400)
-    gf_48 = mlups_to_gflops(966.0)
+    # RFO horizontal shift marker for P=48: 1600x400 (report) or 4000x1000 (slides)
+    if rfo_on_largest_grid:
+        gf_48 = gf_4000
+        pct_rfo = 100.0 * gf_4000 / (bw_node * I_RFO)  # ~56% of physical DRAM roof
+        txt_rfo = f"{pct_rfo:.0f}% of\nphys. roof"
+    else:
+        gf_48 = mlups_to_gflops(966.0)
+        txt_rfo = "79% of\nphys. roof"
     ax.scatter([I_RFO], [gf_48], facecolors="none", edgecolors="#9e3a50", linewidth=1.5, s=62, zorder=6)
     ax.annotate("", xy=(I_RFO * 1.06, gf_48), xytext=(I_ALG * 0.93, gf_48),
                 arrowprops=dict(arrowstyle="->", color="#9e3a50", lw=1.1, ls="--"))
-    ax.text(I_RFO * 0.89, gf_48 * 1.15, "79% of\nphys. roof",
+    ax.text(I_RFO * 0.89, gf_48 * 1.15, txt_rfo,
             fontsize=7.6, color="#9e3a50", ha="right", va="bottom", bbox=PILL)
 
     ax.set_xlim(0.25, 35.0)
@@ -122,7 +130,8 @@ def make_cpu_roofline(out_path: str) -> None:
     plt.close(fig)
 
 
-def make_gpu_roofline(out_path: str) -> None:
+def make_gpu_roofline(out_path: str, strong_only: bool = False) -> None:
+    """GPU roofline. strong_only=True (slides) omits the weak-scaling points."""
     fig, ax = plt.subplots(figsize=(8.8, 5.1))
 
     I = np.logspace(np.log10(0.30), np.log10(26.0), 600)
@@ -184,6 +193,9 @@ def make_gpu_roofline(out_path: str) -> None:
         (770.8,   "v", "#e63946",
          r"1× MIG AoS ($8000{\times}2000$): 109 GF/s (45.9%; 1.75× slower)", 95.0),
     ]
+
+    if strong_only:
+        pts = [p for p in pts if " weak " not in p[3]]
 
     for mlups, mk, col, lbl, ly in pts:
         gf = mlups_to_gflops(mlups)

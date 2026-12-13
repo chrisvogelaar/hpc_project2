@@ -322,8 +322,8 @@ def main():
     shutil.copy2(REPO / "docs" / "velocity_cpu.png", ASSETS / "velocity_cpu.png")
 
     # 2. Render Roofline & CPU cache-residency PNGs using the exact same verified functions
-    gr.make_cpu_roofline(str(ASSETS / "roofline_cpu.png"))
-    gr.make_gpu_roofline(str(ASSETS / "roofline_gpu.png"))
+    gr.make_cpu_roofline(str(ASSETS / "roofline_cpu.png"), rfo_on_largest_grid=True)
+    gr.make_gpu_roofline(str(ASSETS / "roofline_gpu.png"), strong_only=True)
     gccp.make_cpu_cache_plot(ASSETS / "cpu_cache_scaling.png")
 
     # 3. Render AoS vs SoA diagram as PNG

@@ -3,7 +3,7 @@
 Slides for the 15-minute final project presentation (**12 minutes talk + 3 minutes Q&A**), built with [Marp](https://marp.app/).
 
 ## Files
-- `slides.md` — 12 main slides (paced ~55–60 s/slide with inline speaker notes) + 3 Q&A backup slides (`B1`–`B3`).
+- `slides.md` — 12 main slides (paced ~55–60 s/slide with inline speaker notes) + 5 Q&A backup slides (`B1`–`B5`).
 - `assets/` — High-DPI PNG plots and architecture diagrams rendered for Chromium/Marp compatibility.
 - `generate_slide_assets.py` — Regenerates all PNG figures in `assets/` from the benchmark data and existing diagram scripts.
 
