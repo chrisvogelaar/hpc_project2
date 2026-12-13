@@ -199,10 +199,6 @@ style: |
 
 Duke Bouwer &amp; Chris Vogelaar  |  TU Delft  |  December 2026
 
-<div class="badge">
-  48-core CPU (0.97 GLUPS) &rarr; A100 GPUs (18.1 GLUPS) &rarr; 8&times; H100 across 2 nodes
-</div>
-
 <!--
 PACING TARGET: ~11.5 min total (+ 3 min Q&A) | Chris: Slides 1-4 (~4 min) | Duke: Slides 5-11 (~7.5 min)
 Slide 0 (~25s): Introduce project: scaling a 2D fluid-flow stencil (Lattice Boltzmann) in double precision (FP64) from 1 CPU core to 48 cores, DelftBlue A100s, and 8 H100 GPUs across 2 nodes.
