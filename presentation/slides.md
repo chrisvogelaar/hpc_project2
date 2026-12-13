@@ -83,7 +83,7 @@ style: |
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: 20px;
-    align-items: center;
+    align-items: start;
   }
   .cols-top {
     display: grid;
@@ -296,10 +296,11 @@ Slide 3 (~45s, Chris): Same 1D slab + ghost-row idea as the WI4049TU MPI PDE sol
 - **GPU (`2B3_optimization/lbm_mpi_cuda.cu` — SoA):** 32 threads in a warp read adjacent $x$-cells at once $\implies$ **8 B stride** (coalesced) instead of **72 B stride** (AoS).
 
 </div>
-<div class="card card-teal">
-  <strong>Compile-time switch (<code>template &lt;bool AOS&gt;</code>) on 1 MIG slice (8000&times;2000):</strong><br>
-  SoA = <strong>1,351 MLUPS</strong> vs. AoS = <strong>771 MLUPS</strong> &rarr; <strong>1.75&times; speedup</strong>.<br>
-  <em>Why 1.75&times; and not 9&times;?</em> The GPU's L2 cache reuses neighbouring values pulled in by the 72 B AoS loads.
+<div>
+
+- **Measured on 1 MIG slice (`8000×2000`):** SoA **1,351 MLUPS** vs. AoS **771 MLUPS**, a **1.75&times;** speedup. Same code, switched with `template <bool AOS>`.
+- **Why 1.75&times; and not 9&times;?** The GPU's L2 cache reuses the neighbouring values that the 72 B AoS loads bring in.
+
 </div>
 </div>
 
@@ -351,8 +352,11 @@ Slide 5 (~45s, Duke): Before benchmarking, check that every parallel variant rep
 - **Weak (`1600×100P`, fixed work &amp; halo/rank):** Drops *lower* to **59.6%** at $P=48$!
 
 </div>
-<div class="card card-coral">
-  In weak scaling the halo per rank stays constant, so MPI is not what limits it. At <i>P</i>=48 the grid is <strong>1.11 GB</strong>, far larger than the <strong>71.5 MB L3</strong>, so all 48 cores compete for the same DDR4 bandwidth.
+<div>
+
+- **Why weak scaling is worse:** the halo per rank stays constant, so MPI is not the limit.
+- At $P=48$ the grid is **1.11 GB**, far larger than the **71.5 MB L3**, so all 48 cores compete for the same DDR4 bandwidth.
+
 </div>
 </div>
 
@@ -369,15 +373,21 @@ Slide 6 (~50s, Duke): Strong scaling hits 33x, but weak scaling drops lower (59.
 <div class="caption" style="margin-top: 2px; margin-bottom: 4px;"><b><code>perf stat</code></b> = Linux tool that reads the CPU's hardware counters during a run. We use <code>cache-references</code> and <code>cache-misses</code>, which on this CPU count L3 accesses and L3 misses. <b>L3 miss rate</b> = misses / references.</div>
 
 <div class="cols-top">
-<div class="card card-teal" style="font-size: 15px;">
-  <strong>Superlinear speedup (<code>800&times;200</code>, 23 MB):</strong><br>
-  At <i>P</i>=4, <i>S</i> = 4.02&times; (<i>E</i> = 100.6%). Each rank's slab is smaller, so more of the working set stays in cache: the L3 miss rate drops from 23.3% (<i>P</i>=1) to 5.0% (<i>P</i>=8). Fewer trips to DRAM make each core faster than in the 1-core run.
+<div style="font-size: 17px;">
+
+## Superlinear speedup (`800×200`, 23 MB)
+- At $P=4$: $S = 4.02\times$, $E = 100.6\%$.
+- Smaller slabs stay in cache: L3 miss rate **23.3% &rarr; 5.0%** ($P=1 \to 8$).
+- Fewer DRAM trips make each core faster than in the 1-core run.
+
 </div>
-<div class="card card-coral" style="font-size: 15px;">
-  <strong>Why does the L3 miss rate go back up to 27.8% at <i>P</i>=48?</strong><br>
-  Each rank now has about 0.8 MB, which fits in its 1 MB private L2.<br>
-  <strong>1.</strong> L2 hits never reach L3, so the L3 <em>hits</em> leave the denominator. The remaining L3 accesses are mostly misses.<br>
-  <strong>2.</strong> With 4-row slabs, the 2 halo rows are 50% of each rank's data. They are written by a neighbouring core every step and have to be fetched again.
+<div style="font-size: 17px;">
+
+## Why 27.8% L3 misses again at $P=48$?
+- Each rank has ~0.8 MB, which fits in its **1 MB private L2**.
+- L2 hits never reach L3, so the L3 *hits* drop out of the ratio; what is left is mostly misses.
+- The 2 halo rows are 50% of a 4-row slab and are rewritten by a neighbouring core every step.
+
 </div>
 </div>
 
@@ -497,9 +507,9 @@ Slide 10 (~55s, Duke): Only strong-scaling points. CPU: on the largest, purely D
 - **Optimize memory movement first:** at $I \approx 0.99$ bandwidth limits everything; the Roofline model and hardware counters explain the measurements.
 - **Raise the ceiling:** fewer bytes per cell via **FP32** (2&times; higher ceiling) or **in-place AA-pattern** streaming.
 
-<div class="card card-teal" style="text-align: center; font-size: 21px; margin-top: 12px;">
-  <strong>Thank you! Questions?</strong>
-</div>
+<br>
+
+## Thank you! Questions?
 
 </div>
 </div>
@@ -538,9 +548,8 @@ Slide 11 (~45s, Duke, total ~11.5 min): Short wrap-up with ~30s buffer before 12
 
 $$I_{\mathrm{FP64}} = \frac{142\;\text{FLOPs}}{144\;\text{B}} = \mathbf{0.986 \approx 0.99\;\text{FLOP/B}}$$
 
-<div class="card">
-  <strong>Compiler note:</strong> <code>-O3</code> simplifies zero-velocity terms (<i>c</i><sub>0</sub> = 0) to ~90&ndash;120 compiled FLOPs/cell, shifting <i>I</i> even further left. Because the kernel is memory-bound, <b>MLUPS<sub>max</sub> = <i>B</i><sub>mem</sub> / (144 &times; 10<sup>6</sup>)</b> does not depend on <i>F</i>.
-</div>
+- **Compiler note:** `-O3` removes the zero-velocity terms ($\mathbf{c}_0 = 0$), leaving ~90&ndash;120 FLOPs/cell, so $I$ is even lower.
+- Because the kernel is memory-bound, $\text{MLUPS}_{\max} = B_{\text{mem}} / 144\,\text{B}$ does not depend on $F$.
 
 </div>
 </div>
@@ -553,16 +562,20 @@ $$I_{\mathrm{FP64}} = \frac{142\;\text{FLOPs}}{144\;\text{B}} = \mathbf{0.986 \a
 ![h:265px](assets/overlap_timeline.png)
 
 <div class="cols" style="margin-top: 10px;">
-<div class="card">
-  <strong>Critical-path model:</strong><br>
-  <i>T</i><sub>step</sub><sup>no ovl</sup> = <i>T</i><sub>halo</sub> + <i>T</i><sub>int</sub> + <i>T</i><sub>edge</sub> + <i>T</i><sub>bc</sub><br>
-  <i>T</i><sub>step</sub><sup>ovl</sup> = max(<i>T</i><sub>halo</sub>, <i>T</i><sub>int</sub>) + <i>T</i><sub>edge</sub> + <i>T</i><sub>bc</sub>
+<div>
+
+## Critical-path model
+- Without overlap: $T_{\text{step}} = T_{\text{halo}} + T_{\text{int}} + T_{\text{edge}} + T_{\text{bc}}$
+- With overlap: $T_{\text{step}} = \max(T_{\text{halo}}, T_{\text{int}}) + T_{\text{edge}} + T_{\text{bc}}$
+
 </div>
-<div class="card card-teal">
-  <strong>Empirical Helma H100 confirmation:</strong><br>
-  &bull; <i>P</i> = 1: &minus;0.3% to &minus;2.4% (pure stream/launch overhead)<br>
-  &bull; <i>P</i> = 2, 4 (1 node): +1.3% to +2.3%<br>
-  &bull; <i>P</i> = 8 (2 nodes, <code>split=y</code>): <strong>+4.27%</strong> (75.4 &rarr; 78.6 GLUPS)
+<div>
+
+## Measured on Helma H100s
+- $P=1$: &minus;0.3% to &minus;2.4% (stream/launch overhead only)
+- $P=2, 4$ (1 node): +1.3% to +2.3%
+- $P=8$ (2 nodes, `split=y`): **+4.27%** (75.4 &rarr; 78.6 GLUPS)
+
 </div>
 </div>
 
