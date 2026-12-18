@@ -56,8 +56,11 @@
   breaklines=true,
   showstringspaces=false,
   captionpos=t,
-  tabsize=2
+  tabsize=2,
+  literate={×}{{$\times$}}1 {—}{{---}}1
 }
+\lstdefinestyle{shstyle}{style=cstyle,language=bash,morekeywords={}}
+\lstdefinestyle{pystyle}{style=cstyle,language=Python,morekeywords={}}
 
 \title{High-Performance Lattice Boltzmann Simulation of Two-Dimensional Flow\\[0.3em]
 \large WI4049TU Final Project}
@@ -91,12 +94,12 @@ While \citet{DapenaGarcia2026} simulate an obstacle array with a Smagorinsky edd
     \item \textbf{Part 2B / 2B2 (\texttt{2B\_multiple\_gpus}, \texttt{2B2\_cuda\_aware\_MPI/lbm\_mpi\_cuda.cu}):} Single-node multi-GPU MPI+CUDA solver (1 rank/GPU) with selective 3-population halos and a compile-time switch (\texttt{-DCUDA\_AWARE}) between host-staged pinned transfers and GPUDirect.
     \item \textbf{Part 2B3 (\texttt{2B3\_optimization/lbm\_mpi\_cuda.cu}):} Unified, fully modular multi-GPU MPI+CUDA solver combining compile-time-templated SoA/AoS layouts, runtime dual-stream overlap (\texttt{overlap=0/1}), and horizontal/vertical slab splitting (\texttt{split=y/x}) with \texttt{-DCUDA\_AWARE} or host-staged MPI.
 \end{itemize}
-In multi-GPU runs, CPU MPI ranks orchestrate communication only; lattice computation is never split concurrently across CPUs and GPUs. Because DelftBlue education accounts are capped at 2 GPUs per job, multi-node scaling up to $P=8$ GPUs (2 nodes $\times$ 4 NVIDIA H100 94GB on the Helma cluster)---evaluating both 1D decomposition orientation (\texttt{split=y} vs.\ \texttt{split=x}) and active dual-stream overlap (Algorithm~\ref{alg:lbm-overlap})---was run on our extended MPI+CUDA solver with assistance from course lecturer J.~Thies. The Smagorinsky closure, 2D block decomposition, and hardware-counter profiling (\texttt{ncu}, blocked by \texttt{ERR\_NVGPUCTRPERM} on shared DelftBlue nodes) remain outside the completed benchmark suite, while Nsight Systems (\texttt{nsys}) CUDA+MPI timeline profiling is included.
+In multi-GPU runs, CPU MPI ranks orchestrate communication only; lattice computation is never split concurrently across CPUs and GPUs. Because DelftBlue education accounts are capped at 2 GPUs per job, multi-node scaling up to $P=8$ GPUs (2 nodes $\times$ 4 NVIDIA H100 94GB on the Helma cluster)---evaluating both 1D decomposition orientation (\texttt{split=y} vs.\ \texttt{split=x}) and active dual-stream overlap (Algorithm~\ref{alg:lbm-overlap})---was run with our unified MPI+CUDA solver (\texttt{2B3\_optimization/lbm\_mpi\_cuda.cu}) by course lecturer J.~Thies, using a Helma job script he wrote himself (not part of our repository). The Smagorinsky closure, 2D block decomposition, and hardware-counter profiling (\texttt{ncu}, blocked by \texttt{ERR\_NVGPUCTRPERM} on shared DelftBlue nodes) remain outside the completed benchmark suite, while Nsight Systems (\texttt{nsys}) CUDA+MPI timeline profiling is included.
 
 \subsection{Team contributions}
 Both authors collaborated on specification, verification planning, performance interpretation, and report writing. Primary technical ownership was split as follows:
 \begin{itemize}
-    \item \textbf{Chris Vogelaar:} Implemented \texttt{lbm\_mpi.c}, \texttt{lbm\_cuda\_1gpu.cu}, \texttt{lbm\_mpi\_cuda.cu} (host-staged, CUDA-aware, and the unified modular \texttt{2B3\_optimization/lbm\_mpi\_cuda.cu} with templated SoA/AoS, \texttt{split=x/y}, and dual-stream \texttt{overlap=0/1}), and \texttt{plot\_velocity.py}; executed the DelftBlue multi-GPU benchmarks and prepared the 8-GPU Helma scaling script run with J.~Thies; authored the pseudocode algorithms and overlap timeline diagram.
+    \item \textbf{Chris Vogelaar:} Implemented \texttt{lbm\_mpi.c}, \texttt{lbm\_cuda\_1gpu.cu}, \texttt{lbm\_mpi\_cuda.cu} (host-staged, CUDA-aware, and the unified modular \texttt{2B3\_optimization/lbm\_mpi\_cuda.cu} with templated SoA/AoS, \texttt{split=x/y}, and dual-stream \texttt{overlap=0/1}), and \texttt{plot\_velocity.py}; executed the DelftBlue multi-GPU benchmarks and wrote the multi-node scaling script \texttt{2B3\_optimization/bench\_scaling.sh} (the 8-GPU Helma runs themselves were executed by J.~Thies with his own job script); authored the pseudocode algorithms and overlap timeline diagram.
     \item \textbf{Duke Bouwer:} Built the automated SLURM benchmarking and parsing pipelines; executed the CPU strong-scaling ($P=1$--$48$) and single-GPU block-size sweeps on DelftBlue; formulated the complexity, communication, and Roofline analyses; generated all benchmark and Roofline figures; and assembled and edited the Overleaf report.
 \end{itemize}
 
@@ -334,7 +337,7 @@ All benchmarks ran on DelftBlue \citep{DelftBlueCPU,DelftBlueGPU} under \texttt{
     Multi-GPU & \texttt{gpu-a100} \& \texttt{-small}, & \texttt{2026 gpu}, & \texttt{nvcc -O3 -arch=sm\_80} & Strong: $4000{\times}1000$, $8000{\times}2000$ \\
     strong/weak & 1--2 GPUs, $\texttt{b}=128$ & \texttt{cuda/12.5}, \texttt{openmpi} & \texttt{-ccbin mpicxx -DCUDA\_AWARE} & Weak (MIG) + D2D/Triad, 3 reps \\
     \midrule
-    MIG ablations & \texttt{gpu-a100-small} (1--2 MIGs), & \texttt{2026 gpu}, & \texttt{2B3\_optimization} modular (\texttt{-x cu}) & \texttt{soa}/\texttt{aos}; \texttt{aware}/\texttt{host}; $8000{\times}2000$ \\
+    MIG ablations & \texttt{gpu-a100-small} (1--2 MIGs), & \texttt{2026 gpu}, & \texttt{lbm\_mpi\_cuda\_soa\_aos.cu} & \texttt{soa}/\texttt{aos}; \texttt{aware}/\texttt{host}; $8000{\times}2000$ \\
     \& \texttt{nsys} & \texttt{nsys} 2024.2 (\texttt{cuda,mpi}) & \texttt{cuda/12.5}, \texttt{openmpi} & \texttt{-DCUDA\_AWARE} vs.\ host & block sweep; 50-step \texttt{nsys} \\
     \midrule
     Multi-node & Helma \texttt{h100}: 2$\times$4 H100 & CUDA 13.x, & Extended MPI+CUDA SoA, & Strong: $8000{\times}2000$ ($10\text{k}{\cdot}P$ st) \\
@@ -620,7 +623,7 @@ Comparing full A100s against MIG slices directly validates $V_{\mathrm{send}}/N_
 \end{enumerate}
 
 \paragraph{Limitations and future work.}
-Hardware performance counters in Nsight Compute (\texttt{ncu}) are restricted on shared DelftBlue nodes (\texttt{ERR\_NVGPUCTRPERM}), so our empirical Roofline pairs \texttt{nsys} timelines with STREAM/\texttt{cudaMemcpy} ceilings rather than DRAM-counter replay. Remaining queued DelftBlue \texttt{gpu-a100} jobs will replicate the MIG ablations and D2D/STREAM ceilings on full 80GB A100s; future extensions include binary $(u_x,u_y,\rho)$ dumps, Smagorinsky turbulence, and 2D block decomposition for $P \ge 16$.
+Hardware performance counters in Nsight Compute (\texttt{ncu}) are restricted on shared DelftBlue nodes (\texttt{ERR\_NVGPUCTRPERM}), so our empirical Roofline pairs \texttt{nsys} timelines with STREAM/\texttt{cudaMemcpy} ceilings rather than DRAM-counter replay. The SoA/AoS and CUDA-aware/host-staged ablations and the empirical D2D/STREAM bandwidth ceilings were measured on MIG \texttt{1g.10gb} slices only; for full A100s we compare against the theoretical $1{,}935\;\mathrm{GB/s}$ HBM2e peak, so the reported $73.4\%$ is a conservative lower bound on achieved-to-attainable bandwidth. Repeating these ablations on full 80GB A100s, binary $(u_x,u_y,\rho)$ dumps, Smagorinsky turbulence, and 2D block decomposition for $P \ge 16$ are left for future work.
 
 \paragraph{Reflection.}
 Porting D2Q9 LBM across CPU MPI, single-GPU CUDA, and multi-GPU MPI+CUDA demonstrated that memory movement dominates scientific stencil performance. Designing around memory bandwidth first---kernel fusion, SoA coalescing, and minimal 3-population halos---achieved $>73\%$ of A100 HBM2e peak with clean, maintainable code. Equally valuable was auditing hardware allocations: separating full A100 GPUs from fractional MIG \texttt{1g.10gb} slices turned a $7\times$ discrepancy into a clear confirmation of both Roofline and communication-to-computation scaling.
@@ -816,25 +819,135 @@ Algorithm~\ref{alg:lbm-mpi-cuda}: interior rows are updated while the halo is ex
 \clearpage
 \section{Source code}
 \label{app:source-code}
-This appendix includes the complete source code for the four solver variants evaluated in this report and the post-processing visualisation script (the host-staged file \texttt{2B\_multiple\_gpus/lbm\_mpi\_cuda.cu} is identical to \texttt{2B2\_cuda\_aware\_MPI/lbm\_mpi\_cuda.cu}, toggled at compile time via \texttt{-DCUDA\_AWARE}; the unified modular solver \texttt{2B3\_optimization/lbm\_mpi\_cuda.cu} supersedes the intermediate variants \texttt{lbm\_mpi\_cuda\_soa\_aos.cu} and \texttt{lbm\_mpi\_cuda\_overlap.cu} in the same directory).
+This appendix lists every source file of the submitted code archive, each starting on a new page. \texttt{2B\_multiple\_gpus/lbm\_mpi\_cuda.cu} is byte-identical to \texttt{2B2\_cuda\_aware\_MPI/lbm\_mpi\_cuda.cu} (host-staged vs.\ CUDA-aware is selected at compile time with \texttt{-DCUDA\_AWARE}) and is therefore printed once.
 
-\subsection{Multi-core CPU MPI solver (\texttt{1AB\_one\_cpu/lbm\_mpi.c})}
+\subsection*{Solvers}
+
+\subsection{\texttt{1AB\_one\_cpu/lbm\_mpi.c}}
 \lstinputlisting[style=cstyle,caption={\texttt{1AB\_one\_cpu/lbm\_mpi.c}: sequential ($P=1$) and multi-core CPU MPI solver.}]{1AB_one_cpu/lbm_mpi.c}
 
 \clearpage
-\subsection{Single-GPU CUDA solver (\texttt{2A\_one\_GPU/lbm\_cuda\_1gpu.cu})}
+\subsection{\texttt{2A\_one\_GPU/lbm\_cuda\_1gpu.cu}}
 \lstinputlisting[style=cstyle,caption={\texttt{2A\_one\_GPU/lbm\_cuda\_1gpu.cu}: single-GPU fused SoA CUDA solver.}]{2A_one_GPU/lbm_cuda_1gpu.cu}
 
 \clearpage
-\subsection{Multi-GPU MPI+CUDA solver (\texttt{2B2\_cuda\_aware\_MPI/lbm\_mpi\_cuda.cu})}
-\lstinputlisting[style=cstyle,caption={\texttt{2B2\_cuda\_aware\_MPI/lbm\_mpi\_cuda.cu}: multi-GPU MPI+CUDA solver (host-staged and \texttt{-DCUDA\_AWARE}).}]{2B2_cuda_aware_MPI/lbm_mpi_cuda.cu}
+\subsection{\texttt{2A\_one\_GPU/test\_gpu.cu}}
+\lstinputlisting[style=cstyle,caption={\texttt{2A\_one\_GPU/test\_gpu.cu}: CUDA environment and bandwidth sanity check.}]{2A_one_GPU/test_gpu.cu}
 
 \clearpage
-\subsection{Unified modular MPI+CUDA solver (\texttt{2B3\_optimization/lbm\_mpi\_cuda.cu})}
-\lstinputlisting[style=cstyle,language=C++,caption={\texttt{2B3\_optimization/lbm\_mpi\_cuda.cu}: unified modular multi-GPU MPI+CUDA solver with templated SoA/AoS layouts, dual-stream communication--computation overlap, and horizontal/vertical slab splitting.}]{2B3_optimization/lbm_mpi_cuda.cu}
+\subsection{\texttt{2B2\_cuda\_aware\_MPI/lbm\_mpi\_cuda.cu}}
+\lstinputlisting[style=cstyle,caption={\texttt{2B2\_cuda\_aware\_MPI/lbm\_mpi\_cuda.cu}: multi-GPU MPI+CUDA solver (host-staged and \texttt{-DCUDA\_AWARE}); identical to \texttt{2B\_multiple\_gpus/lbm\_mpi\_cuda.cu}.}]{2B2_cuda_aware_MPI/lbm_mpi_cuda.cu}
 
 \clearpage
-\subsection{Velocity field visualisation script (\texttt{plot\_velocity.py})}
-\lstinputlisting[style=cstyle,language=Python,caption={\texttt{plot\_velocity.py}: Python post-processing script for rendering $|\mathbf{u}|$ from \texttt{velocity.dat}.}]{plot_velocity.py}
+\subsection{\texttt{2B3\_optimization/lbm\_mpi\_cuda\_soa\_aos.cu}}
+\lstinputlisting[style=cstyle,language=C++,caption={\texttt{2B3\_optimization/lbm\_mpi\_cuda\_soa\_aos.cu}: multi-GPU solver with run-time SoA/AoS layout (used for the MIG layout and CUDA-aware/host-staged ablations and \texttt{nsys} profiling).}]{2B3_optimization/lbm_mpi_cuda_soa_aos.cu}
+
+\clearpage
+\subsection{\texttt{2B3\_optimization/lbm\_mpi\_cuda\_overlap.cu}}
+\lstinputlisting[style=cstyle,language=C++,caption={\texttt{2B3\_optimization/lbm\_mpi\_cuda\_overlap.cu}: intermediate multi-GPU solver adding dual-stream communication--computation overlap.}]{2B3_optimization/lbm_mpi_cuda_overlap.cu}
+
+\clearpage
+\subsection{\texttt{2B3\_optimization/lbm\_mpi\_cuda.cu}}
+\lstinputlisting[style=cstyle,language=C++,caption={\texttt{2B3\_optimization/lbm\_mpi\_cuda.cu}: unified modular multi-GPU solver: SoA/AoS layouts, dual-stream overlap, and horizontal/vertical slab splitting (used for the Helma 1--8 GPU runs).}]{2B3_optimization/lbm_mpi_cuda.cu}
+
+\clearpage
+\subsection{\texttt{plot\_velocity.py}}
+\lstinputlisting[style=pystyle,caption={\texttt{plot\_velocity.py}: renders $|\mathbf{u}|$ from \texttt{velocity.dat}.}]{plot_velocity.py}
+
+\clearpage
+\subsection*{Build and job scripts}
+
+\subsection{\texttt{Makefile}}
+\lstinputlisting[style=shstyle,language=make,caption={\texttt{Makefile}: builds all solvers.}]{Makefile}
+
+\clearpage
+\subsection{\texttt{1AB\_one\_cpu/run\_mpi.sh}}
+\lstinputlisting[style=shstyle,caption={\texttt{1AB\_one\_cpu/run\_mpi.sh}: minimal CPU MPI SLURM job.}]{1AB_one_cpu/run_mpi.sh}
+
+\clearpage
+\subsection{\texttt{1AB\_one\_cpu/bench\_cpu.sbatch}}
+\lstinputlisting[style=shstyle,caption={\texttt{1AB\_one\_cpu/bench\_cpu.sbatch}: CPU strong-scaling benchmark job.}]{1AB_one_cpu/bench_cpu.sbatch}
+
+\clearpage
+\subsection{\texttt{2A\_one\_GPU/run\_cuda\_1gpu.sh}}
+\lstinputlisting[style=shstyle,caption={\texttt{2A\_one\_GPU/run\_cuda\_1gpu.sh}: minimal single-GPU SLURM job.}]{2A_one_GPU/run_cuda_1gpu.sh}
+
+\clearpage
+\subsection{\texttt{2A\_one\_GPU/bench\_gpu.sbatch}}
+\lstinputlisting[style=shstyle,caption={\texttt{2A\_one\_GPU/bench\_gpu.sbatch}: single-GPU block-size and grid benchmark job.}]{2A_one_GPU/bench_gpu.sbatch}
+
+\clearpage
+\subsection{\texttt{2B\_multiple\_gpus/run\_mpi\_cuda.sh}}
+\lstinputlisting[style=shstyle,caption={\texttt{2B\_multiple\_gpus/run\_mpi\_cuda.sh}: host-staged 2-GPU SLURM job.}]{2B_multiple_gpus/run_mpi_cuda.sh}
+
+\clearpage
+\subsection{\texttt{2B2\_cuda\_aware\_MPI/run\_mpi\_cuda.sh}}
+\lstinputlisting[style=shstyle,caption={\texttt{2B2\_cuda\_aware\_MPI/run\_mpi\_cuda.sh}: CUDA-aware 2-GPU SLURM job.}]{2B2_cuda_aware_MPI/run_mpi_cuda.sh}
+
+\clearpage
+\subsection{\texttt{2B2\_cuda\_aware\_MPI/bench\_1vs2gpu.sh}}
+\lstinputlisting[style=shstyle,caption={\texttt{2B2\_cuda\_aware\_MPI/bench\_1vs2gpu.sh}: 1- vs.\ 2-GPU strong-scaling job (full A100 and MIG).}]{2B2_cuda_aware_MPI/bench_1vs2gpu.sh}
+
+\clearpage
+\subsection{\texttt{2B3\_optimization/bench\_blocksize.sh}}
+\lstinputlisting[style=shstyle,caption={\texttt{2B3\_optimization/bench\_blocksize.sh}: block-size and layout sweep for the unified solver.}]{2B3_optimization/bench_blocksize.sh}
+
+\clearpage
+\subsection{\texttt{2B3\_optimization/bench\_scaling.sh}}
+\lstinputlisting[style=shstyle,caption={\texttt{2B3\_optimization/bench\_scaling.sh}: multi-node strong/weak scaling job (split $\times$ overlap).}]{2B3_optimization/bench_scaling.sh}
+
+\clearpage
+\subsection{\texttt{benchmarks/delftblue/bench\_cpu\_cache\_scaling.sbatch}}
+\lstinputlisting[style=shstyle,caption={\texttt{benchmarks/delftblue/bench\_cpu\_cache\_scaling.sbatch}: core-pinned CPU cache study with \texttt{perf stat}.}]{benchmarks/delftblue/bench_cpu_cache_scaling.sbatch}
+
+\clearpage
+\subsection{\texttt{benchmarks/delftblue/bench\_weak\_scaling\_cpu.sbatch}}
+\lstinputlisting[style=shstyle,caption={\texttt{benchmarks/delftblue/bench\_weak\_scaling\_cpu.sbatch}: CPU STREAM Triad, weak scaling, grid sweep, and verification snapshots.}]{benchmarks/delftblue/bench_weak_scaling_cpu.sbatch}
+
+\clearpage
+\subsection{\texttt{benchmarks/delftblue/bench\_weak\_scaling\_gpu.sbatch}}
+\lstinputlisting[style=shstyle,caption={\texttt{benchmarks/delftblue/bench\_weak\_scaling\_gpu.sbatch}: GPU bandwidth ceilings and weak scaling.}]{benchmarks/delftblue/bench_weak_scaling_gpu.sbatch}
+
+\clearpage
+\subsection{\texttt{benchmarks/delftblue/bench\_gpu\_ablations.sbatch}}
+\lstinputlisting[style=shstyle,caption={\texttt{benchmarks/delftblue/bench\_gpu\_ablations.sbatch}: SoA/AoS, CUDA-aware/host-staged, block sweep, and GPU verification snapshots.}]{benchmarks/delftblue/bench_gpu_ablations.sbatch}
+
+\clearpage
+\subsection{\texttt{benchmarks/delftblue/bench\_profile\_gpu.sbatch}}
+\lstinputlisting[style=shstyle,caption={\texttt{benchmarks/delftblue/bench\_profile\_gpu.sbatch}: Nsight Compute / Nsight Systems profiling.}]{benchmarks/delftblue/bench_profile_gpu.sbatch}
+
+\clearpage
+\subsection*{Verification and analysis scripts}
+
+\subsection{\texttt{benchmarks/delftblue/verify\_velocity.py}}
+\lstinputlisting[style=pystyle,caption={\texttt{benchmarks/delftblue/verify\_velocity.py}: pointwise $\epsilon_2$/$\epsilon_\infty$ velocity verification against the sequential run.}]{benchmarks/delftblue/verify_velocity.py}
+
+\clearpage
+\subsection{\texttt{benchmarks/delftblue/summarize\_benchmarks.py}}
+\lstinputlisting[style=pystyle,caption={\texttt{benchmarks/delftblue/summarize\_benchmarks.py}: aggregates benchmark CSVs (mean $\pm$ SD, $B_{\mathrm{eff}}$, speedup, efficiency).}]{benchmarks/delftblue/summarize_benchmarks.py}
+
+\clearpage
+\subsection{\texttt{2B3\_optimization/plot\_scaling.py}}
+\lstinputlisting[style=pystyle,caption={\texttt{2B3\_optimization/plot\_scaling.py}: plots multi-GPU scaling CSVs.}]{2B3_optimization/plot_scaling.py}
+
+\clearpage
+\subsection{\texttt{benchmarks/generate\_rooflines.py}}
+\lstinputlisting[style=pystyle,caption={\texttt{benchmarks/generate\_rooflines.py}: CPU and GPU Roofline figures.}]{benchmarks/generate_rooflines.py}
+
+\clearpage
+\subsection{\texttt{benchmarks/generate\_gpu\_scaling\_plots.py}}
+\lstinputlisting[style=pystyle,caption={\texttt{benchmarks/generate\_gpu\_scaling\_plots.py}: GPU scaling and block-sweep figures.}]{benchmarks/generate_gpu_scaling_plots.py}
+
+\clearpage
+\subsection{\texttt{benchmarks/generate\_cpu\_cache\_plot.py}}
+\lstinputlisting[style=pystyle,caption={\texttt{benchmarks/generate\_cpu\_cache\_plot.py}: CPU cache-scaling figure.}]{benchmarks/generate_cpu_cache_plot.py}
+
+\clearpage
+\subsection{\texttt{benchmarks/generate\_aos\_soa\_diagram.py}}
+\lstinputlisting[style=pystyle,caption={\texttt{benchmarks/generate\_aos\_soa\_diagram.py}: AoS vs.\ SoA layout diagram.}]{benchmarks/generate_aos_soa_diagram.py}
+
+\clearpage
+\subsection{\texttt{presentation/generate\_slide\_assets.py}}
+\lstinputlisting[style=pystyle,caption={\texttt{presentation/generate\_slide\_assets.py}: regenerates the presentation figures.}]{presentation/generate_slide_assets.py}
 
 \end{document}

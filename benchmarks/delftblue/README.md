@@ -2,7 +2,7 @@
 
 Ready-to-submit SLURM scripts and analysis utilities for the remaining WI4049TU benchmarks on DelftBlue (all GPU jobs use **at most 2 GPUs** to stay within DelftBlue allocation permissions).
 
-> **Branch note:** The C/CUDA solver directories (`1AB_one_cpu/`, `2A_one_GPU/`, `2B2_cuda_aware_MPI/`, `2B3_aos_soa/`) currently live on the `Benchmark` branch (while `main` holds the Overleaf report). On DelftBlue, copy or merge this `benchmarks/` folder onto your branch containing the solver code before submitting.
+> **Paths:** all scripts locate the repository root automatically and compile the solvers in place (`1AB_one_cpu/`, `2A_one_GPU/`, `2B2_cuda_aware_MPI/`, `2B3_optimization/`). The SoA/AoS and aware/host ablations and the profiling job use `2B3_optimization/lbm_mpi_cuda_soa_aos.cu`.
 
 ## Jobs Overview
 
@@ -15,7 +15,7 @@ Ready-to-submit SLURM scripts and analysis utilities for the remaining WI4049TU 
 
 ## Quick Start on DelftBlue
 
-From the repository root (on the branch that has `1AB_one_cpu/`, `2A_one_GPU/`, `2B2_cuda_aware_MPI/`, `2B3_aos_soa/`):
+From the repository root:
 
 ```bash
 sbatch benchmarks/delftblue/bench_gpu_ablations.sbatch

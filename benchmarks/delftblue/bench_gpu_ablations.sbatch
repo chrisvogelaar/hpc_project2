@@ -18,24 +18,23 @@
 
 set -euo pipefail
 
-# Locate repository root containing 2A_one_GPU/ and 2B3_aos_soa/
+# Locate repository root containing 2A_one_GPU/ and 2B3_optimization/
 START_DIR="${SLURM_SUBMIT_DIR:-$PWD}"
 REPO_ROOT="$START_DIR"
 for candidate in "$START_DIR" "$START_DIR/.." "$START_DIR/../.."; do
-    if [[ -d "$candidate/2B3_aos_soa" && -d "$candidate/2A_one_GPU" ]]; then
+    if [[ -d "$candidate/2B3_optimization" && -d "$candidate/2A_one_GPU" ]]; then
         REPO_ROOT="$(cd "$candidate" && pwd)"
         break
     fi
 done
 
-if [[ ! -d "$REPO_ROOT/2B3_aos_soa" || ! -d "$REPO_ROOT/2A_one_GPU" ]]; then
-    echo "ERROR: Could not find 2B3_aos_soa/ and 2A_one_GPU/ relative to $START_DIR." >&2
-    echo "Make sure you are on the branch containing the solver folders (e.g. Benchmark)." >&2
+if [[ ! -d "$REPO_ROOT/2B3_optimization" || ! -d "$REPO_ROOT/2A_one_GPU" ]]; then
+    echo "ERROR: Could not find 2B3_optimization/ and 2A_one_GPU/ relative to $START_DIR." >&2
+    echo "Make sure you are on the branch containing the solver folders." >&2
     exit 1
 fi
 
-MOD_SRC="$REPO_ROOT/2B3_aos_soa/lbm_mpi_cuda_modular"
-[[ -f "${MOD_SRC}.cu" ]] && MOD_SRC="${MOD_SRC}.cu"
+MOD_SRC="$REPO_ROOT/2B3_optimization/lbm_mpi_cuda_soa_aos.cu"
 ONEGPU_SRC="$REPO_ROOT/2A_one_GPU/lbm_cuda_1gpu.cu"
 
 OUTDIR="$REPO_ROOT/benchmark_results/gpu_ablations_${SLURM_JOB_ID:-manual}"
@@ -52,7 +51,7 @@ echo "Results directory: $OUTDIR"
 
 # ---------------- Build ----------------
 echo "=== Building binaries ==="
-# Note: -x cu handles lbm_mpi_cuda_modular having no .cu file extension
+# Note: -x cu is kept for safety; the source already has a .cu extension
 nvcc -O3 -arch=sm_80 -ccbin mpicxx -DCUDA_AWARE -x cu -o "$BINDIR/lbm_mod_aware" "$MOD_SRC"
 nvcc -O3 -arch=sm_80 -ccbin mpicxx             -x cu -o "$BINDIR/lbm_mod_host"  "$MOD_SRC"
 nvcc -O3 -arch=sm_80                                 -o "$BINDIR/lbm_1gpu"      "$ONEGPU_SRC"

@@ -1,9 +1,11 @@
-cat > .gitignore << 'EOF'
 # executables
 lbm_mpi
 lbm_cuda
-test_gpu
 lbm_cuda_1gpu
+lbm_mpi_cuda
+lbm_aware
+lbm_host
+test_gpu
 *.x
 *.o
 
@@ -11,11 +13,22 @@ lbm_cuda_1gpu
 *.dat
 *.log
 slurm-*.out
-test*.sh
-test*.out
+benchmark_results/
 
 # Python
 __pycache__/
 myenv/
 .venv/
-EOF
+
+# LaTeX build products
+*.aux
+*.bbl
+*.blg
+*.fdb_latexmk
+*.fls
+*.out.ps
+*.synctex.gz
+*.toc
+
+# build output
+bin/

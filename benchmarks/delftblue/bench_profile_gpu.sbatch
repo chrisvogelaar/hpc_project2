@@ -21,19 +21,18 @@ set -euo pipefail
 START_DIR="${SLURM_SUBMIT_DIR:-$PWD}"
 REPO_ROOT="$START_DIR"
 for candidate in "$START_DIR" "$START_DIR/.." "$START_DIR/../.."; do
-    if [[ -d "$candidate/2B3_aos_soa" ]]; then
+    if [[ -d "$candidate/2B3_optimization" ]]; then
         REPO_ROOT="$(cd "$candidate" && pwd)"
         break
     fi
 done
 
-if [[ ! -d "$REPO_ROOT/2B3_aos_soa" ]]; then
-    echo "ERROR: Could not find 2B3_aos_soa/ relative to $START_DIR." >&2
+if [[ ! -d "$REPO_ROOT/2B3_optimization" ]]; then
+    echo "ERROR: Could not find 2B3_optimization/ relative to $START_DIR." >&2
     exit 1
 fi
 
-MOD_SRC="$REPO_ROOT/2B3_aos_soa/lbm_mpi_cuda_modular"
-[[ -f "${MOD_SRC}.cu" ]] && MOD_SRC="${MOD_SRC}.cu"
+MOD_SRC="$REPO_ROOT/2B3_optimization/lbm_mpi_cuda_soa_aos.cu"
 
 OUTDIR="$REPO_ROOT/benchmark_results/gpu_profile_${SLURM_JOB_ID:-manual}"
 BINDIR="$OUTDIR/bin"

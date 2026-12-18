@@ -3,10 +3,10 @@
 #SBATCH --partition=compute-p1
 #SBATCH --account=Education-EEMCS-Courses-WI4049TU
 #SBATCH --nodes=1
-#SBATCH --ntasks=16
+#SBATCH --ntasks=48
 #SBATCH --cpus-per-task=1
 #SBATCH --mem-per-cpu=1G
-#SBATCH --time=00:30:00
+#SBATCH --time=01:00:00
 #SBATCH --output=lbm_cpu_bench_%j.out
 
 set -euo pipefail
@@ -29,13 +29,13 @@ module load openmpi
 mpicc -O3 -march=native -o lbm_mpi lbm_mpi.c -lm
 
 # Fixed problem size for strong scaling.
-NX=800
-NY=200
+NX=1600
+NY=400
 STEPS=5000
 WARMUP_STEPS=500
 RE=100
 REPEATS=5
-RANK_COUNTS=(1 2 4 8 16)
+RANK_COUNTS=(1 2 4 6 8 10 12 14 16 32 48)
 
 OUTDIR="$SCRIPT_DIR/benchmark_results/cpu_${SLURM_JOB_ID:-manual}"
 mkdir -p "$OUTDIR"
@@ -74,5 +74,4 @@ for ranks in "${RANK_COUNTS[@]}"; do
 done
 
 echo "Benchmark complete. CSV summary: $CSV"
-EOF
 
